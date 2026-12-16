@@ -1,0 +1,53 @@
+import { test, expect } from "@playwright/test";
+
+test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 표시한다", async ({
+  page,
+}) => {
+  let refreshCount = 0;
+  const items: Record<string, unknown>[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const ok = (data: unknown) =>
+      route.fulfill({ json: { success: true, data } });
+    if (path === "/api/v1/auth/login" && req.method() === "POST")
+      return ok({ accessToken: "expired", refreshToken: "original" });
+    if (path === "/api/v1/auth/refresh" && req.method() === "POST") {
+      expect(req.postDataJSON()).toEqual({ refreshToken: "original" });
+      refreshCount++;
+      return ok({ accessToken: "renewed", refreshToken: "rotated" });
+    }
+    if (req.headers().authorization !== "Bearer renewed")
+      return route.fulfill({ status: 401 });
+    if (path === "/api/v1/users/me")
+      return ok({ id: "user", name: "테스터", role: "USER" });
+    if (path === "/api/v1/issues") {
+      if (req.method() === "POST") {
+        const row = {
+          ...req.postDataJSON(),
+          id: "issue",
+          createdBy: "user",
+          updatedAt: "2026-12-16T00:00:00Z",
+        };
+        items.push(row);
+        return ok(row);
+      }
+      return ok({ items, total: items.length });
+    }
+    return route.abort();
+  });
+  await page.goto("/");
+  await page.getByLabel("이메일").fill("demo@example.invalid");
+  await page.getByLabel("비밀번호").fill("test-only-password");
+  await page.getByRole("button", { name: "로그인", exact: true }).click();
+  await expect(page.getByText("새 이슈를 등록해 보세요.")).toBeVisible();
+  await page.getByRole("button", { name: "새 이슈" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("제목", { exact: true }).fill("로그인 화면 개선");
+  await dialog.getByRole("button", { name: "등록" }).click();
+  await expect(
+    page.getByRole("button", { name: /로그인 화면 개선/ }),
+  ).toBeVisible();
+  expect(items).toHaveLength(1);
+  expect(refreshCount).toBe(1);
+});
