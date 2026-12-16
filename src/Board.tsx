@@ -13,6 +13,9 @@ import {
 import { api, cache, message } from "./api";
 import { Button } from "./button";
 
+import { History } from "./History";
+import { Roles } from "./Roles";
+
 const statuses = { OPEN: "대기", IN_PROGRESS: "진행 중", DONE: "완료" };
 const priorities = { HIGH: "높음", MEDIUM: "보통", LOW: "낮음" };
 const types = { TASK: "작업", FEATURE: "기능", BUG: "버그" };
@@ -38,11 +41,15 @@ const options = (labels: Record<string, string>) =>
 function Editor({
   row,
   user,
+  admin,
+  trash,
   close,
   saved,
 }: {
   row: Issue | null;
   user: string;
+  admin: boolean;
+  trash: boolean;
   close: () => void;
   saved: () => void;
 }) {
@@ -50,9 +57,12 @@ function Editor({
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-  const readonly = !!row && user !== row.createdBy;
+  const [history, showHistory] = useState(false);
+  const canEdit = !!row && (admin || user === row.createdBy);
+  const readonly = !!row && (!canEdit || trash);
   const change = useMutation({
     mutationFn: async (data: FormData | null) => {
+      if (trash && row) return api.post("/issues/" + row.id + "/restore");
       if (!data && row) return api.delete("/issues/" + row.id);
       const body = {
         ...Object.fromEntries(data!),
@@ -85,7 +95,18 @@ function Editor({
           <X />
         </Button>
       </div>
+      {canEdit && (
+        <Button
+          className="mb-3"
+          variant="ghost"
+          onClick={() => showHistory(!history)}
+        >
+          {history ? "이슈로 돌아가기" : "변경 이력"}
+        </Button>
+      )}
+      {history && row && canEdit && <History id={row.id} user={user} />}
       <form
+        hidden={history}
         onSubmit={(e) => {
           e.preventDefault();
           if (!readonly) change.mutate(new FormData(e.currentTarget));
@@ -158,10 +179,23 @@ function Editor({
           )}
         </fieldset>
       </form>
+      {trash && canEdit && (
+        <Button
+          disabled={change.isPending}
+          onClick={() => {
+            if (confirm("이 이슈를 복구할까요?")) change.mutate(null);
+          }}
+        >
+          이슈 복구
+        </Button>
+      )}
     </dialog>
   );
 }
-export function Board({ user }: { user: string }) {
+export function Board({ user, admin }: { user: string; admin: boolean }) {
+  const [view, switchView] = useState("이슈 목록");
+  const trash = view === "휴지통";
+  const roles = view === "권한 관리";
   const [editing, edit] = useState<Issue | null>();
   const [params, set] = useState({
     page: 1,
@@ -172,7 +206,8 @@ export function Board({ user }: { user: string }) {
   });
   const { page, pageSize, status, priority, keyword } = params;
   const list = useQuery({
-    queryKey: ["issues", params],
+    enabled: !roles,
+    queryKey: ["issues", user, admin, view, params],
     queryFn: async ({ signal }) =>
       (
         await api.get("/issues", {
@@ -180,6 +215,8 @@ export function Board({ user }: { user: string }) {
           params: {
             page,
             pageSize,
+            deletedOnly: trash || undefined,
+            sortBy: trash ? "updatedAt" : undefined,
             status: status || undefined,
             priority: priority || undefined,
             keyword: keyword || undefined,
@@ -190,120 +227,171 @@ export function Board({ user }: { user: string }) {
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize));
   return (
     <main className="min-w-0 flex-1 px-5 py-8 md:p-12 max-w-6xl mx-auto">
-      <div className="flex justify-between items-center mb-8">
-        <h1>
-          이슈 목록 <span className="muted text-base">{list.data?.total}</span>
-        </h1>
-        <Button onClick={() => edit(null)}>
-          <Plus />새 이슈
-        </Button>
-      </div>
-      <div className="flex gap-2 flex-wrap mb-5">
-        <input
-          className="grow basis-52"
-          aria-label="검색"
-          placeholder="제목 또는 설명 검색"
-          type="search"
-          maxLength={150}
-          value={keyword}
-          onChange={(e) => set({ ...params, page: 1, keyword: e.target.value })}
-        />
-        <select
-          aria-label="상태"
-          value={status}
-          onChange={(e) => set({ ...params, page: 1, status: e.target.value })}
-        >
-          <option value="">모든 상태</option>
-          {options(statuses)}
-        </select>
-        <select
-          aria-label="우선순위"
-          value={priority}
-          onChange={(e) =>
-            set({ ...params, page: 1, priority: e.target.value })
-          }
-        >
-          <option value="">모든 우선순위</option>
-          {options(priorities)}
-        </select>
-      </div>
-      <section className="panel overflow-hidden">
-        {list.error ? (
-          <p className="p-6">
-            {message(list.error)}{" "}
-            <Button onClick={() => list.refetch()}>다시 시도</Button>
-          </p>
-        ) : !list.data ? (
-          <p className="p-8">불러오는 중…</p>
-        ) : !list.data.items.length ? (
-          <div className="grid justify-items-center gap-3 py-24 muted">
-            <Inbox size={36} />
-            {keyword || priority || status
-              ? "조건에 맞는 이슈가 없습니다."
-              : "새 이슈를 등록해 보세요."}
-          </div>
-        ) : (
-          list.data.items.map((row) => {
-            const Icon = icons[row.type];
-            return (
-              <button
-                key={row.id}
-                className="issue flex w-full items-center gap-3 p-4 text-left"
-                onClick={() => edit(row)}
-              >
-                <Icon
-                  aria-label={types[row.type]}
-                  className="text-indigo-500"
-                />
-                <b className="flex-1 truncate">{row.title}</b>
-                <span
-                  className={
-                    row.priority === "HIGH" ? "text-rose-500" : "muted"
-                  }
-                >
-                  {priorities[row.priority]}
-                </span>
-                <span className={"badge " + row.status}>
-                  {statuses[row.status]}
-                </span>
-                <time className="muted hidden sm:inline text-xs">
-                  {row.updatedAt.slice(0, 10)}
-                </time>
-              </button>
-            );
-          })
+      <nav
+        className="flex flex-wrap items-center gap-1 mb-6"
+        aria-label="업무 메뉴"
+      >
+        {["이슈 목록", "휴지통", ...(admin ? ["권한 관리"] : [])].map(
+          (label) => (
+            <Button
+              key={label}
+              variant="ghost"
+              aria-pressed={label === view}
+              className={label === view ? "bg-indigo-500/15" : ""}
+              onClick={() => {
+                if (view !== label) {
+                  switchView(label);
+                  set({
+                    ...params,
+                    page: 1,
+                    keyword: "",
+                    status: "",
+                    priority: "",
+                  });
+                }
+              }}
+            >
+              {label}
+            </Button>
+          ),
         )}
-      </section>
-      <footer className="flex items-center justify-center gap-3 mt-5">
-        <Button
-          variant="ghost"
-          aria-label="이전"
-          disabled={page === 1}
-          onClick={() => set({ ...params, page: page - 1 })}
-        >
-          <ChevronLeft />
-        </Button>
-        {page} / {pages}
-        <Button
-          variant="ghost"
-          aria-label="다음"
-          disabled={page >= pages}
-          onClick={() => set({ ...params, page: page + 1 })}
-        >
-          <ChevronRight />
-        </Button>
-      </footer>
-      {editing !== undefined && (
-        <Editor
-          user={user}
-          row={editing}
-          close={() => edit(undefined)}
-          saved={() => {
-            edit(undefined);
-            set({ ...params, page: 1 });
-            cache.invalidateQueries({ queryKey: ["issues"] });
-          }}
-        />
+        <span className="muted ml-auto text-xs">
+          {admin ? "관리자" : "일반 사용자"}
+        </span>
+      </nav>
+      {roles && admin ? (
+        <>
+          <h1 className="mb-6">권한 관리</h1>
+          <Roles user={user} />
+        </>
+      ) : (
+        <>
+          <div className="flex justify-between items-center mb-8">
+            <h1>
+              {view} <span className="muted text-base">{list.data?.total}</span>
+            </h1>
+            {!trash && (
+              <Button onClick={() => edit(null)}>
+                <Plus />새 이슈
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-2 flex-wrap mb-5">
+            <input
+              className="grow basis-52"
+              aria-label="검색"
+              placeholder="제목 또는 설명 검색"
+              type="search"
+              maxLength={150}
+              value={keyword}
+              onChange={(e) =>
+                set({ ...params, page: 1, keyword: e.target.value })
+              }
+            />
+            <select
+              aria-label="상태"
+              value={status}
+              onChange={(e) =>
+                set({ ...params, page: 1, status: e.target.value })
+              }
+            >
+              <option value="">모든 상태</option>
+              {options(statuses)}
+            </select>
+            <select
+              aria-label="우선순위"
+              value={priority}
+              onChange={(e) =>
+                set({ ...params, page: 1, priority: e.target.value })
+              }
+            >
+              <option value="">모든 우선순위</option>
+              {options(priorities)}
+            </select>
+          </div>
+          <section className="panel overflow-hidden">
+            {list.error ? (
+              <p className="p-6">
+                {message(list.error)}{" "}
+                <Button onClick={() => list.refetch()}>다시 시도</Button>
+              </p>
+            ) : !list.data ? (
+              <p className="p-8">불러오는 중…</p>
+            ) : !list.data.items.length ? (
+              <div className="grid justify-items-center gap-3 py-24 muted">
+                <Inbox size={36} />
+                {keyword || priority || status
+                  ? "조건에 맞는 이슈가 없습니다."
+                  : trash
+                    ? "휴지통이 비어 있습니다."
+                    : "새 이슈를 등록해 보세요."}
+              </div>
+            ) : (
+              list.data.items.map((row) => {
+                const Icon = icons[row.type];
+                return (
+                  <button
+                    key={row.id}
+                    className="issue flex w-full items-center gap-3 p-4 text-left"
+                    onClick={() => edit(row)}
+                  >
+                    <Icon
+                      aria-label={types[row.type]}
+                      className="text-indigo-500"
+                    />
+                    <b className="flex-1 truncate">{row.title}</b>
+                    <span
+                      className={
+                        row.priority === "HIGH" ? "text-rose-500" : "muted"
+                      }
+                    >
+                      {priorities[row.priority]}
+                    </span>
+                    <span className={"badge " + row.status}>
+                      {statuses[row.status]}
+                    </span>
+                    <time className="muted hidden sm:inline text-xs">
+                      {row.updatedAt.slice(0, 10)}
+                    </time>
+                  </button>
+                );
+              })
+            )}
+          </section>
+          <footer className="flex items-center justify-center gap-3 mt-5">
+            <Button
+              variant="ghost"
+              aria-label="이전"
+              disabled={page === 1}
+              onClick={() => set({ ...params, page: page - 1 })}
+            >
+              <ChevronLeft />
+            </Button>
+            {page} / {pages}
+            <Button
+              variant="ghost"
+              aria-label="다음"
+              disabled={page >= pages}
+              onClick={() => set({ ...params, page: page + 1 })}
+            >
+              <ChevronRight />
+            </Button>
+          </footer>
+          {editing !== undefined && (
+            <Editor
+              admin={admin}
+              trash={trash}
+              user={user}
+              row={editing}
+              close={() => edit(undefined)}
+              saved={() => {
+                edit(undefined);
+                set({ ...params, page: 1 });
+                cache.invalidateQueries({ queryKey: ["issues"] });
+              }}
+            />
+          )}
+        </>
       )}
     </main>
   );
