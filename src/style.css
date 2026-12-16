@@ -1,0 +1,108 @@
+@import "tailwindcss";
+:root {
+  --bg: #f7f8fc;
+  --paper: white;
+  --line: #dfe3ed;
+  --ink: #202538;
+  --muted: #657087;
+}
+.dark {
+  color-scheme: dark;
+  --bg: #111420;
+  --paper: #1a1e2c;
+  --line: #323849;
+  --ink: #eff1ff;
+  --muted: #abb4cc;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+}
+.welcome {
+  background: radial-gradient(ellipse at 50% 0%, #818cf82b, transparent 68%);
+}
+aside,
+.panel,
+input,
+textarea,
+select {
+  background: var(--paper);
+  color: inherit;
+  border: 1px solid var(--line);
+}
+.panel {
+  border-radius: 16px;
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #10142a80;
+}
+h1 {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+label {
+  display: block;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+input,
+textarea,
+select {
+  padding: 9px 12px;
+  border-radius: 8px;
+  min-width: 0;
+  font-weight: 400;
+}
+label :is(input, textarea, select) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+button:enabled,
+select:enabled {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid #818cf8;
+}
+.muted {
+  color: var(--muted);
+}
+[role="alert"] {
+  color: #e34a60;
+  margin-bottom: 10px;
+}
+svg {
+  flex-shrink: 0;
+}
+button svg {
+  width: 18px;
+}
+.issue + .issue {
+  border-top: 1px solid var(--line);
+}
+.issue:hover {
+  background: #808aff10;
+}
+.badge {
+  width: 68px;
+  text-align: center;
+  border-radius: 16px;
+  padding: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #94a3b826;
+}
+.IN_PROGRESS {
+  background: #e0e7ff;
+  color: #4338ca;
+}
+.DONE {
+  background: #d1fae5;
+  color: #065f46;
+}

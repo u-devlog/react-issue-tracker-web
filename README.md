@@ -1,0 +1,43 @@
+# react-issue-tracker-web
+
+[ASP.NET Core 이슈 관리 API](https://github.com/u-devlog/aspnetcore-issue-tracker-api)와 연동하는 React 웹 앱입니다.
+
+- 회원가입, 로그인, JWT 자동 갱신 및 로그아웃
+- 이슈 등록, 상세 조회, 수정, 삭제 및 담당자 ID 지정
+- 제목·설명 검색, 상태·우선순위 필터, 페이지 이동
+- 반응형 레이아웃과 다크 모드
+
+## 로컬 실행
+
+백엔드를 먼저 실행하고 Node.js 24 환경에서 다음 명령을 실행합니다.
+
+~~~sh
+npm ci
+npm run dev
+~~~
+
+브라우저에서 Vite가 출력한 주소를 엽니다. 기본 주소는 http://localhost:5173 입니다.
+Vite는 /api 요청을 http://127.0.0.1:5080 으로 전달합니다.
+다른 서버를 사용할 때는 프로젝트 루트의 .env.local 파일에 API_URL=http://localhost:8080 형식으로 서버 주소만 지정하고 Vite를 재시작하세요.
+토큰은 탭의 sessionStorage에 저장합니다.
+
+## Docker
+
+백엔드를 기본 Docker Compose 설정으로 실행한 경우 같은 네트워크에서 API 서비스에 연결합니다.
+
+~~~sh
+docker build -t react-issue-tracker-web .
+docker run --rm -p 127.0.0.1:5174:80 --network aspnetcore-issue-tracker-api_default -e API_URL=http://api:8080 react-issue-tracker-web
+~~~
+
+http://127.0.0.1:5174 에서 접속합니다. Docker에서는 Nginx가 API 요청을 전달합니다.
+
+## 기술 스택
+
+React, TypeScript, Vite, Tailwind CSS, TanStack Query, Axios, Lucide React
+
+~~~sh
+npm run build
+~~~
+
+TypeScript 검사 후 dist 폴더에 정적 파일을 생성합니다.
