@@ -55,3 +55,9 @@ npm run build
 ~~~
 
 TypeScript 검사 후 dist 폴더에 정적 파일을 생성합니다.
+
+## GitHub Actions
+
+main 대상 PR과 main 푸시에서 Node.js 24로 타입 검사와 빌드, 모의 API를 이용한 Chromium 테스트, Docker의 Nginx 페이지 및 JS 번들 응답 검증을 실행합니다.
+
+로컬에서는 npm ci, npm run build, npx playwright install chromium, npm test 순서로 실행하세요.
