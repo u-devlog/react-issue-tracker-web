@@ -35,7 +35,7 @@ jobs:
         run: docker build -t issue-web:ci .
       - name: Verify Nginx serves the page and bundle
         run: |
-          docker run -d --name web-ci -p 127.0.0.1:5174:80 issue-web:ci
+          docker run -d --name web-ci --add-host=host.docker.internal:host-gateway -p 127.0.0.1:5174:80 issue-web:ci
           url=http://127.0.0.1:5174
           curl -fsS --retry 10 --retry-all-errors --retry-delay 1 "$url/" -o "$RUNNER_TEMP/index.html"
           grep -q 'id="root"' "$RUNNER_TEMP/index.html"
@@ -43,6 +43,9 @@ jobs:
           test -n "$bundle"
           curl -fsS "$url$bundle" -o "$RUNNER_TEMP/app.js"
           test -s "$RUNNER_TEMP/app.js"
+      - name: Show Nginx logs on failure
+        if: failure()
+        run: docker logs web-ci
       - name: Remove web container
         if: always()
         run: docker rm -f web-ci
