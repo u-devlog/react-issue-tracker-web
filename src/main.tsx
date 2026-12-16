@@ -109,7 +109,11 @@ function App() {
     queryKey: ["me"],
     enabled: active,
     queryFn: async () =>
-      (await api.get("/users/me")).data.data as { id: string; name: string },
+      (await api.get("/users/me")).data.data as {
+        id: string;
+        name: string;
+        role: "ADMIN" | "USER";
+      },
   });
   const theme = (
     <Button
@@ -165,7 +169,11 @@ function App() {
         </div>
       </aside>
       {me.data ? (
-        <Board user={me.data.id} />
+        <Board
+          key={me.data.id + me.data.role}
+          user={me.data.id}
+          admin={me.data.role === "ADMIN"}
+        />
       ) : (
         <p className="p-8">
           {me.error ? message(me.error) : "불러오는 중…"}

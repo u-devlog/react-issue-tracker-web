@@ -80,8 +80,12 @@ export function message(error: unknown) {
   switch (error.response?.status) {
     case 401:
       return "이메일과 비밀번호를 확인하세요.";
+    case 403:
+      return "권한이 없습니다. 새로고침 후 다시 확인하세요.";
     case 409:
-      return "이미 가입된 이메일입니다.";
+      return error.config?.url?.includes("/issues")
+        ? "이슈가 변경됐습니다. 다시 조회하세요."
+        : "이미 가입된 이메일입니다.";
     case 400:
       return "입력값을 확인하세요. 담당자는 등록된 사용자 ID여야 합니다.";
     case 404:
