@@ -2,6 +2,16 @@
 
 [ASP.NET Core 이슈 관리 API](https://github.com/u-devlog/aspnetcore-issue-tracker-api)와 연동하는 React 웹 앱입니다.
 
+![이슈 목록과 검색 및 상태·우선순위 필터](docs/images/issues.png)
+
+| 로그인 | 새 이슈 등록 · 다크 모드 |
+| --- | --- |
+| ![로그인 화면](docs/images/login.png) | ![다크 모드 이슈 등록 화면](docs/images/editor-dark.png) |
+
+화면에 표시된 사용자와 이슈는 예시 데이터입니다.
+
+## 주요 기능
+
 - 회원가입, 로그인, JWT 자동 갱신 및 로그아웃
 - 이슈 등록, 상세 조회, 수정, 삭제 및 담당자 ID 지정
 - 제목·설명 검색, 상태·우선순위 필터, 페이지 이동
