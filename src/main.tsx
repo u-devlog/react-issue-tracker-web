@@ -5,10 +5,11 @@ import {
   useMutation,
   useQuery,
 } from "@tanstack/react-query";
-import { Layers, ArrowRight, Moon, Sun, LogOut, Copy } from "lucide-react";
-import { api, cache, login, logout, message, signedIn } from "./api";
+import { Layers, ArrowRight, Moon, Sun } from "lucide-react";
+import { api, cache, login, message, signedIn } from "./api";
 import { Button } from "./button";
 import { Board } from "./Board";
+import { Sidebar, type View } from "./Sidebar";
 import "./style.css";
 
 const logo = (
@@ -92,7 +93,7 @@ function Auth({ done }: { done: () => void }) {
 function App() {
   const [active, set] = useState(signedIn);
   const [dark, toggle] = useState(localStorage.theme === "dark");
-  const [copied, copy] = useState(false);
+  const [view, navigate] = useState<View>("전체 이슈");
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     localStorage.theme = dark ? "dark" : "light";
@@ -100,7 +101,7 @@ function App() {
   useEffect(() => {
     const end = () => {
       set(false);
-      copy(false);
+      navigate("전체 이슈");
     };
     window.addEventListener("signed-out", end);
     return () => window.removeEventListener("signed-out", end);
@@ -112,6 +113,7 @@ function App() {
       (await api.get("/users/me")).data.data as {
         id: string;
         name: string;
+        email: string;
         role: "ADMIN" | "USER";
       },
   });
@@ -133,44 +135,23 @@ function App() {
     );
   return (
     <div className="md:flex min-h-dvh">
-      <aside className="flex md:flex-col items-center md:items-stretch p-4 md:p-6 gap-2 md:w-60 shrink-0">
-        {logo}
-        <div className="grow" />
-        {me.data && (
-          <div className="hidden md:block">
-            <b className="break-all">{me.data.name}</b>
-          </div>
-        )}
-        <Button
-          variant="ghost"
-          title="내 ID 복사"
-          onClick={async () => {
-            if (me.data) {
-              try {
-                await navigator.clipboard.writeText(me.data.id);
-                copy(true);
-              } catch {
-                prompt("내 ID", me.data.id);
-              }
-            }
-          }}
-        >
-          <Copy />
-          <span className="hidden md:inline">
-            {copied ? "복사 완료" : "내 ID 복사"}
-          </span>
-        </Button>
-        <div className="flex justify-between">
-          {theme}
-          <Button variant="ghost" title="로그아웃" onClick={() => logout()}>
-            <LogOut />
-            <span className="hidden md:inline">로그아웃</span>
-          </Button>
-        </div>
-      </aside>
+      {me.data && (
+        <Sidebar
+          me={me.data}
+          view={view}
+          navigate={navigate}
+          dark={dark}
+          toggle={() => toggle(!dark)}
+        />
+      )}
       {me.data ? (
         <Board
-          key={me.data.id + me.data.role}
+          view={
+            view === "권한 관리" && me.data.role !== "ADMIN"
+              ? "전체 이슈"
+              : view
+          }
+          key={me.data.id + me.data.role + view}
           user={me.data.id}
           admin={me.data.role === "ADMIN"}
         />

@@ -1,3 +1,13 @@
+import {
+  Circle,
+  Clock3,
+  CircleCheck,
+  ArrowUp,
+  Minus,
+  ArrowDown,
+} from "lucide-react";
+import { Assignee, type Person } from "./Assignee";
+import type { View } from "./Sidebar";
 import { useState, useEffect, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -26,6 +36,7 @@ type Issue = {
   title: string;
   description: string | null;
   assigneeId: string | null;
+  assignee?: Person | null;
   type: keyof typeof types;
   status: keyof typeof statuses;
   priority: keyof typeof priorities;
@@ -58,6 +69,16 @@ function Editor({
     dialog.current?.showModal();
   }, []);
   const [history, showHistory] = useState(false);
+  const [status, setStatus] = useState<Issue["status"]>(row?.status ?? "OPEN");
+  const [priority, setPriority] = useState<Issue["priority"]>(
+    row?.priority ?? "MEDIUM",
+  );
+  const StatusIcon = { OPEN: Circle, IN_PROGRESS: Clock3, DONE: CircleCheck }[
+    status
+  ];
+  const PriorityIcon = { HIGH: ArrowUp, MEDIUM: Minus, LOW: ArrowDown }[
+    priority
+  ];
   const canEdit = !!row && (admin || user === row.createdBy);
   const readonly = !!row && (!canEdit || trash);
   const change = useMutation({
@@ -84,17 +105,50 @@ function Editor({
       }}
       className="panel m-auto p-6 w-[min(94vw,540px)]"
     >
-      <div className="flex justify-between mb-5">
-        <h1>{readonly ? "이슈 상세" : row ? "이슈 수정" : "새 이슈"}</h1>
-        <Button
-          variant="ghost"
-          aria-label="닫기"
-          disabled={change.isPending}
-          onClick={close}
-        >
-          <X />
-        </Button>
-      </div>
+      <header className="issue-header" data-status={status}>
+        <div className="flex justify-between items-center mb-3">
+          <h1>{readonly ? "이슈 상세" : row ? "이슈 수정" : "새 이슈"}</h1>
+          <Button
+            variant="ghost"
+            aria-label="닫기"
+            disabled={change.isPending}
+            onClick={close}
+          >
+            <X />
+          </Button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <span className="tag" data-status={status}>
+            <StatusIcon />
+            {statuses[status]}
+          </span>
+          <span className="tag" data-priority={priority}>
+            <PriorityIcon />
+            우선순위 {priorities[priority]}
+          </span>
+        </div>
+      </header>
+      {readonly && row && !history && (
+        <article className="mb-5">
+          <small className="muted">
+            {types[row.type]} · {row.updatedAt.slice(0, 10)}
+          </small>
+          <h2 className="text-xl font-bold mt-1 break-words">{row.title}</h2>
+          <p className="my-5 whitespace-pre-wrap break-words leading-7">
+            {row.description || "설명이 없습니다."}
+          </p>
+          <p className="border-t border-slate-400/25 pt-4 break-all">
+            <b>담당자</b>{" "}
+            {row.assignee
+              ? row.assignee.name + " (" + row.assignee.email + ")"
+              : row.assigneeId === user
+                ? "나"
+                : row.assigneeId
+                  ? "지정됨"
+                  : "미지정"}
+          </p>
+        </article>
+      )}
       {canEdit && (
         <Button
           className="mb-3"
@@ -106,7 +160,7 @@ function Editor({
       )}
       {history && row && canEdit && <History id={row.id} user={user} />}
       <form
-        hidden={history}
+        hidden={history || readonly}
         onSubmit={(e) => {
           e.preventDefault();
           if (!readonly) change.mutate(new FormData(e.currentTarget));
@@ -141,26 +195,30 @@ function Editor({
             </label>
             <label>
               상태
-              <select name="status" defaultValue={row?.status}>
+              <select
+                name="status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as Issue["status"])}
+              >
                 {options(statuses)}
               </select>
             </label>
             <label>
               우선순위
-              <select name="priority" defaultValue={row?.priority ?? "MEDIUM"}>
+              <select
+                name="priority"
+                value={priority}
+                onChange={(e) =>
+                  setPriority(e.target.value as Issue["priority"])
+                }
+              >
                 {options(priorities)}
               </select>
             </label>
           </div>
-          <label>
-            담당자 ID
-            <input
-              name="assigneeId"
-              placeholder="미지정"
-              defaultValue={row?.assigneeId ?? ""}
-            />
-          </label>
-          {change.error && <p role="alert">{message(change.error)}</p>}
+          {!readonly && (
+            <Assignee initial={row?.assignee} id={row?.assigneeId} />
+          )}
           {!readonly && (
             <div className="flex justify-between flex-row-reverse">
               <Button>{row ? "저장" : "등록"}</Button>
@@ -179,6 +237,7 @@ function Editor({
           )}
         </fieldset>
       </form>
+      {change.error && <p role="alert">{message(change.error)}</p>}
       {trash && canEdit && (
         <Button
           disabled={change.isPending}
@@ -192,8 +251,15 @@ function Editor({
     </dialog>
   );
 }
-export function Board({ user, admin }: { user: string; admin: boolean }) {
-  const [view, switchView] = useState("이슈 목록");
+export function Board({
+  user,
+  admin,
+  view,
+}: {
+  user: string;
+  admin: boolean;
+  view: View;
+}) {
   const trash = view === "휴지통";
   const roles = view === "권한 관리";
   const [editing, edit] = useState<Issue | null>();
@@ -216,6 +282,7 @@ export function Board({ user, admin }: { user: string; admin: boolean }) {
             page,
             pageSize,
             deletedOnly: trash || undefined,
+            assignedToMe: view === "내 담당 이슈" || undefined,
             sortBy: trash ? "updatedAt" : undefined,
             status: status || undefined,
             priority: priority || undefined,
@@ -227,38 +294,6 @@ export function Board({ user, admin }: { user: string; admin: boolean }) {
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize));
   return (
     <main className="min-w-0 flex-1 px-5 py-8 md:p-12 max-w-6xl mx-auto">
-      <nav
-        className="flex flex-wrap items-center gap-1 mb-6"
-        aria-label="업무 메뉴"
-      >
-        {["이슈 목록", "휴지통", ...(admin ? ["권한 관리"] : [])].map(
-          (label) => (
-            <Button
-              key={label}
-              variant="ghost"
-              aria-pressed={label === view}
-              className={label === view ? "bg-indigo-500/15" : ""}
-              onClick={() => {
-                if (view !== label) {
-                  switchView(label);
-                  set({
-                    ...params,
-                    page: 1,
-                    keyword: "",
-                    status: "",
-                    priority: "",
-                  });
-                }
-              }}
-            >
-              {label}
-            </Button>
-          ),
-        )}
-        <span className="muted ml-auto text-xs">
-          {admin ? "관리자" : "일반 사용자"}
-        </span>
-      </nav>
       {roles && admin ? (
         <>
           <h1 className="mb-6">권한 관리</h1>
@@ -339,7 +374,16 @@ export function Board({ user, admin }: { user: string; admin: boolean }) {
                       aria-label={types[row.type]}
                       className="text-indigo-500"
                     />
-                    <b className="flex-1 truncate">{row.title}</b>
+                    <span className="flex-1 min-w-0">
+                      <b className="block truncate">{row.title}</b>
+                      <small className="block muted truncate mt-1">
+                        {row.assignee
+                          ? row.assignee.name + " (" + row.assignee.email + ")"
+                          : row.assigneeId
+                            ? "지정됨"
+                            : "미지정"}
+                      </small>
+                    </span>
                     <span
                       className={
                         row.priority === "HIGH" ? "text-rose-500" : "muted"
