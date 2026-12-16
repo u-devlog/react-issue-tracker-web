@@ -89,6 +89,130 @@ button svg {
 .issue:hover {
   background: #808aff10;
 }
+.desktop-rail {
+  display: none;
+}
+@media (min-width: 768px) {
+  .desktop-rail {
+    display: block;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    width: 252px;
+    flex-shrink: 0;
+    border-width: 0 1px 0 0;
+  }
+  .desktop-rail.compact {
+    width: 76px;
+  }
+}
+.drawer {
+  margin: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(85vw, 275px);
+  background: var(--paper);
+  color: var(--ink);
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 24px 16px;
+  background: linear-gradient(155deg, #818cf810, transparent 70%);
+  overflow-y: auto;
+}
+.rail small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0 12px 9px;
+}
+.rail button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 9px;
+  font-weight: 550;
+}
+.rail button svg {
+  height: 18px;
+}
+.rail button:hover,
+.rail button[aria-current] {
+  background: #6366f119;
+}
+.rail button[aria-current] {
+  color: #4f46e5;
+  font-weight: 700;
+}
+.dark .rail button[aria-current] {
+  color: #b9baff;
+}
+.rail .rail-toggle {
+  width: auto;
+  padding: 9px;
+}
+.admin-section {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 14px;
+}
+.compact .rail {
+  overflow: visible;
+}
+.compact .rail button:not(details button) {
+  justify-content: center;
+}
+.compact summary {
+  justify-content: center;
+}
+.issue-header {
+  background: color-mix(in srgb, var(--tone) 10%, var(--paper));
+  border-top: 4px solid var(--tone);
+  margin: -24px -24px 20px;
+  padding: 16px 22px;
+}
+[data-status="OPEN"] {
+  --tone: #64748b;
+}
+[data-status="IN_PROGRESS"] {
+  --tone: #2563eb;
+}
+[data-status="DONE"] {
+  --tone: #059669;
+}
+[data-priority="HIGH"] {
+  --tone: #dc2626;
+}
+[data-priority="MEDIUM"] {
+  --tone: #d97706;
+}
+[data-priority="LOW"] {
+  --tone: #15803d;
+}
+.tag {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  background: color-mix(in srgb, var(--tone) 12%, var(--paper));
+  color: color-mix(in srgb, var(--tone) 70%, var(--ink));
+  border: 1px solid color-mix(in srgb, var(--tone) 25%, transparent);
+}
+.dark .tag {
+  color: color-mix(in srgb, var(--tone) 50%, white);
+}
+.tag svg {
+  width: 15px;
+  height: 15px;
+}
 .badge {
   width: 68px;
   text-align: center;
