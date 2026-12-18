@@ -53,8 +53,9 @@ export function Comments({
   return (
     <section className="mt-5 pt-4 border-t border-slate-400/25">
       <h2 className="font-bold mb-3">댓글 {list.data?.total}</h2>
-      <fieldset disabled={busy}>
+      <fieldset className="min-w-0" disabled={busy}>
         <textarea
+          className="block w-full resize-y focus:outline-indigo-500"
           aria-label="새 댓글"
           rows={2}
           placeholder="진행 상황이나 의견을 남겨 주세요"
@@ -64,6 +65,7 @@ export function Comments({
         />
         <div className="flex justify-end mt-2">
           <Button
+            className="disabled:opacity-100 disabled:bg-slate-600 disabled:cursor-not-allowed"
             disabled={!draft.trim() || !!edit}
             onClick={() => change.mutate("create")}
           >
@@ -96,30 +98,42 @@ export function Comments({
               {edit?.id === c.id ? (
                 <>
                   <textarea
+                    className="block w-full resize-y focus:outline-indigo-500"
                     aria-label="댓글 수정"
+                    rows={2}
                     value={edit.body}
                     maxLength={2000}
                     onChange={(e) => setEdit({ ...edit, body: e.target.value })}
                   />
-                  <Button variant="ghost" onClick={() => setEdit(null)}>
-                    취소
-                  </Button>
-                  <Button
-                    disabled={!edit.body.trim()}
-                    onClick={() => change.mutate("edit")}
-                  >
-                    댓글 저장
-                  </Button>
+                  <div className="mt-2 flex justify-end gap-2">
+                    <Button variant="ghost" onClick={() => setEdit(null)}>
+                      취소
+                    </Button>
+                    <Button
+                      className="disabled:opacity-100 disabled:bg-slate-600 disabled:cursor-not-allowed"
+                      disabled={!edit.body.trim()}
+                      onClick={() => change.mutate("edit")}
+                    >
+                      댓글 저장
+                    </Button>
+                  </div>
                 </>
               ) : (
                 <>
                   <p className="mt-2 whitespace-pre-wrap">{c.body}</p>
                   {!edit && (
                     <div className="flex justify-end gap-3 text-xs">
-                      {own && <button onClick={() => setEdit(c)}>수정</button>}
+                      {own && (
+                        <button
+                          className="font-semibold py-1 hover:underline"
+                          onClick={() => setEdit(c)}
+                        >
+                          수정
+                        </button>
+                      )}
                       {(own || admin) && (
                         <button
-                          className="text-red-500"
+                          className="font-semibold py-1 text-red-600 hover:underline"
                           onClick={() => {
                             if (confirm("댓글을 삭제할까요?")) change.mutate(c);
                           }}

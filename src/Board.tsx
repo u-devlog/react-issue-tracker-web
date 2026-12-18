@@ -88,6 +88,7 @@ function Editor({
       api.patch("/issues/" + row!.id + "/status", { status: value }),
     onSuccess: (_, value) => {
       setStatus(value);
+      window.alert("변경이 완료되었습니다.");
       return cache.invalidateQueries({ queryKey: ["issues"] });
     },
   });
@@ -171,7 +172,7 @@ function Editor({
                   {options(statuses)}
                 </select>
                 <Button
-                  className="shrink-0"
+                  className="shrink-0 disabled:opacity-100 disabled:bg-slate-600 disabled:cursor-not-allowed"
                   disabled={nextStatus === status || updateStatus.isPending}
                   onClick={() => updateStatus.mutate(nextStatus)}
                 >
