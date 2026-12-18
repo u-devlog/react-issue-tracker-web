@@ -23,6 +23,7 @@ import {
 import { api, cache, message } from "./api";
 import { Button } from "./button";
 
+import { Notifications } from "./Notifications";
 import { Comments } from "./Comments";
 import { History } from "./History";
 import { Roles } from "./Roles";
@@ -31,7 +32,7 @@ const statuses = { OPEN: "대기", IN_PROGRESS: "진행 중", DONE: "완료" };
 const priorities = { HIGH: "높음", MEDIUM: "보통", LOW: "낮음" };
 const types = { TASK: "작업", FEATURE: "기능", BUG: "버그" };
 const icons = { TASK: SquareCheck, FEATURE: Lightbulb, BUG: Bug };
-type Issue = {
+export type Issue = {
   id: string;
   createdBy: string;
   title: string;
@@ -348,9 +349,12 @@ export function Board({
               {view} <span className="muted text-base">{list.data?.total}</span>
             </h1>
             {!trash && (
-              <Button onClick={() => edit(null)}>
-                <Plus />새 이슈
-              </Button>
+              <div className="flex items-center gap-2">
+                <Notifications user={user} openIssue={edit} />
+                <Button onClick={() => edit(null)}>
+                  <Plus />새 이슈
+                </Button>
+              </div>
             )}
           </div>
           <div className="flex gap-2 flex-wrap mb-5">
