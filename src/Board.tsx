@@ -23,6 +23,7 @@ import {
 import { api, cache, message } from "./api";
 import { Button } from "./button";
 
+import { Comments } from "./Comments";
 import { History } from "./History";
 import { Roles } from "./Roles";
 
@@ -81,6 +82,15 @@ function Editor({
   ];
   const canEdit = !!row && (admin || user === row.createdBy);
   const readonly = !!row && (!canEdit || trash);
+  const [nextStatus, chooseStatus] = useState(status);
+  const updateStatus = useMutation({
+    mutationFn: (value: Issue["status"]) =>
+      api.patch("/issues/" + row!.id + "/status", { status: value }),
+    onSuccess: (_, value) => {
+      setStatus(value);
+      return cache.invalidateQueries({ queryKey: ["issues"] });
+    },
+  });
   const change = useMutation({
     mutationFn: async (data: FormData | null) => {
       if (trash && row) return api.post("/issues/" + row.id + "/restore");
@@ -147,6 +157,32 @@ function Editor({
                   ? "지정됨"
                   : "미지정"}
           </p>
+          {!trash && row.assigneeId === user && (
+            <>
+              <div className="flex gap-2 mt-4 items-center">
+                <select
+                  aria-label="담당 이슈 상태"
+                  value={nextStatus}
+                  disabled={updateStatus.isPending}
+                  onChange={(e) =>
+                    chooseStatus(e.target.value as Issue["status"])
+                  }
+                >
+                  {options(statuses)}
+                </select>
+                <Button
+                  className="shrink-0"
+                  disabled={nextStatus === status || updateStatus.isPending}
+                  onClick={() => updateStatus.mutate(nextStatus)}
+                >
+                  상태 변경
+                </Button>
+              </div>
+              {updateStatus.error && (
+                <p role="alert">{message(updateStatus.error)}</p>
+              )}
+            </>
+          )}
         </article>
       )}
       {canEdit && (
@@ -247,6 +283,11 @@ function Editor({
         >
           이슈 복구
         </Button>
+      )}
+      {row && !trash && (
+        <div hidden={history}>
+          <Comments key={row.id} id={row.id} user={user} admin={admin} />
+        </div>
       )}
     </dialog>
   );
