@@ -24,6 +24,7 @@ import { api, cache, message } from "./api";
 import { Button } from "./button";
 
 import { Notifications } from "./Notifications";
+import { DueDate, useToday } from "./DueDate";
 import { Comments } from "./Comments";
 import { History } from "./History";
 import { Roles } from "./Roles";
@@ -42,6 +43,7 @@ export type Issue = {
   type: keyof typeof types;
   status: keyof typeof statuses;
   priority: keyof typeof priorities;
+  dueDate: string | null;
   updatedAt: string;
 };
 const options = (labels: Record<string, string>) =>
@@ -66,6 +68,8 @@ function Editor({
   close: () => void;
   saved: () => void;
 }) {
+  const today = useToday();
+  const [dueDate, setDueDate] = useState(row?.dueDate ?? "");
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
@@ -99,6 +103,7 @@ function Editor({
       if (!data && row) return api.delete("/issues/" + row.id);
       const body = {
         ...Object.fromEntries(data!),
+        dueDate: dueDate || null,
         assigneeId: data!.get("assigneeId")?.toString().trim() || null,
       };
       return row
@@ -139,6 +144,7 @@ function Editor({
             우선순위 {priorities[priority]}
           </span>
         </div>
+        <DueDate date={dueDate} today={today} done={status === "DONE"} />
       </header>
       {readonly && row && !history && (
         <article className="mb-5">
@@ -254,6 +260,28 @@ function Editor({
               </select>
             </label>
           </div>
+          <div className="flex items-end gap-2 mb-4">
+            <label className="grow min-w-0 mb-0">
+              마감일
+              <input
+                type="date"
+                aria-label="마감일"
+                max="9999-12-31"
+                min="0001-01-01"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
+            </label>
+            {dueDate && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setDueDate("")}
+              >
+                마감일 해제
+              </Button>
+            )}
+          </div>
           {!readonly && (
             <Assignee initial={row?.assignee} id={row?.assigneeId} />
           )}
@@ -303,6 +331,7 @@ export function Board({
   admin: boolean;
   view: View;
 }) {
+  const today = useToday();
   const trash = view === "휴지통";
   const roles = view === "권한 관리";
   const [editing, edit] = useState<Issue | null>();
@@ -312,6 +341,7 @@ export function Board({
     status: "",
     priority: "",
     keyword: "",
+    dueOrder: "",
   });
   const { page, pageSize, status, priority, keyword } = params;
   const list = useQuery({
@@ -326,7 +356,12 @@ export function Board({
             pageSize,
             deletedOnly: trash || undefined,
             assignedToMe: view === "내 담당 이슈" || undefined,
-            sortBy: trash ? "updatedAt" : undefined,
+            sortBy: params.dueOrder
+              ? "dueDate"
+              : trash
+                ? "updatedAt"
+                : undefined,
+            sortOrder: params.dueOrder || undefined,
             status: status || undefined,
             priority: priority || undefined,
             keyword: keyword || undefined,
@@ -389,6 +424,17 @@ export function Board({
               <option value="">모든 우선순위</option>
               {options(priorities)}
             </select>
+            <select
+              aria-label="정렬"
+              value={params.dueOrder}
+              onChange={(e) =>
+                set({ ...params, page: 1, dueOrder: e.target.value })
+              }
+            >
+              <option value="">{trash ? "최근 수정순" : "최근 등록순"}</option>
+              <option value="asc">마감일 빠른순</option>
+              <option value="desc">마감일 늦은순</option>
+            </select>
           </div>
           <section className="panel overflow-hidden">
             {list.error ? (
@@ -429,6 +475,11 @@ export function Board({
                             ? "지정됨"
                             : "미지정"}
                       </small>
+                      <DueDate
+                        date={row.dueDate}
+                        today={today}
+                        done={row.status === "DONE"}
+                      />
                     </span>
                     <span
                       className={

@@ -86,6 +86,38 @@ button svg {
 .issue + .issue {
   border-top: 1px solid var(--line);
 }
+.deadline {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.deadline.soon,
+.deadline.late {
+  padding: 3px 7px;
+}
+.deadline.soon {
+  color: #9a4206;
+  background: #ffedd5;
+}
+.deadline.late {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+.dark .deadline.soon {
+  color: #fed7aa;
+  background: #572c11;
+}
+.dark .deadline.late {
+  color: #fecaca;
+  background: #641b23;
+}
 .issue:hover {
   background: #808aff10;
 }

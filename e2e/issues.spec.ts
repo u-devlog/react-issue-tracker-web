@@ -63,6 +63,7 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     }
     return route.abort();
   });
+  await page.clock.setFixedTime(new Date(2028, 1, 29, 12));
   await page.goto("/");
   await page.getByLabel("이메일").fill("demo@example.invalid");
   await page.getByLabel("비밀번호").fill("test-only-password");
@@ -71,7 +72,22 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
   await page.getByRole("button", { name: "새 이슈" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("제목", { exact: true }).fill("로그인 화면 개선");
+  const date = dialog.getByLabel("마감일", { exact: true });
+  const badge = dialog.locator(".deadline");
+  await date.fill("2028-03-04");
+  await expect(badge).toHaveClass(/muted/);
+  await date.fill("2028-03-03");
+  await expect(badge).toContainText("D-3");
+  await expect(badge).toHaveClass(/soon/);
+  await date.fill("2028-02-29");
+  await expect(badge).toContainText("오늘 마감");
+  await date.fill("2028-02-28");
+  await expect(badge).toHaveClass(/late/);
+  await dialog.locator('select[name="status"]').selectOption("DONE");
+  await expect(badge).toHaveClass(/muted/);
+  await dialog.locator('select[name="status"]').selectOption("OPEN");
   await dialog.getByRole("button", { name: "등록" }).click();
+  await expect(page.locator(".issue .deadline")).toContainText("기한 초과");
   await expect(
     page.getByRole("button", { name: /로그인 화면 개선/ }),
   ).toBeVisible();
@@ -82,5 +98,9 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     "로그인 화면 개선",
   );
   await expect(page.getByLabel("알림, 읽지 않음 0개")).toBeAttached();
+  await expect(date).toHaveValue("2028-02-28");
+  await dialog.getByRole("button", { name: "마감일 해제" }).click();
+  await expect(date).toHaveValue("");
+  await expect(badge).toHaveCount(0);
   expect(refreshCount).toBe(1);
 });

@@ -16,6 +16,7 @@ const fields = {
   status: "상태",
   priority: "우선순위",
   assigneeId: "담당자",
+  dueDate: "마감일",
 };
 type Snapshot = Record<keyof typeof fields, string | null>;
 type Event = {
