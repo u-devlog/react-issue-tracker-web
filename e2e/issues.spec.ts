@@ -52,6 +52,15 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     if (path === "/api/v1/issues/issue") return ok(items[0]);
     if (path === "/api/v1/issues/issue/comments")
       return ok({ total: 0, items: [] });
+    if (path === "/api/v1/checklist")
+      return ok([
+        {
+          id: "task",
+          taskDate: "2028-02-29",
+          title: "개인 할 일",
+          isCompleted: false,
+        },
+      ]);
     if (path === "/api/v1/issues/dashboard") {
       const page = { pageNumber: 1, pageSize: 5, total: 0, items: [] };
       return ok({
@@ -148,6 +157,16 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     await page.getByRole("button", { name: "대시보드" }).click();
   }
   await expect(page.getByRole("img", { name: "완료율 0%" })).toBeVisible();
+  const todayTasks = page.getByRole("region", {
+    name: "오늘 할 일",
+    exact: true,
+  });
+  await expect(
+    todayTasks.getByText("개인 할 일", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    todayTasks.getByText("로그인 화면 개선", { exact: true }),
+  ).toHaveCount(0);
   await page
     .getByRole("region", { name: "기한 초과" })
     .getByText("로그인 화면 개선")

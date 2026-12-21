@@ -14,6 +14,7 @@ import {
 import { api, message } from "./api";
 import { Button } from "./button";
 import { DueDate } from "./DueDate";
+import { TodayChecklist } from "./Checklist";
 import { Notifications } from "./Notifications";
 import type { Issue } from "./Board";
 
@@ -116,7 +117,11 @@ export function Dashboard({
   today,
   openIssue,
   openList,
-}: Props & { openList: (status: Issue["status"] | "") => void }) {
+  openChecklist,
+}: Props & {
+  openList: (status: Issue["status"] | "") => void;
+  openChecklist: () => void;
+}) {
   const [overduePage, setOverdue] = useState(1);
   const [upcomingPage, setUpcoming] = useState(1);
   const date = new Date(today).toISOString().slice(0, 10);
@@ -213,6 +218,11 @@ export function Dashboard({
               </button>
             ))}
           </div>
+          <TodayChecklist
+            user={user}
+            today={today}
+            openChecklist={openChecklist}
+          />
           <section className="panel my-5 p-5 flex gap-6 items-center">
             <div
               role="img"
