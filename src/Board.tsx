@@ -20,6 +20,7 @@ import { Kanban } from "./Kanban";
 import { Dashboard } from "./Dashboard";
 import { Notifications } from "./Notifications";
 import { DueDate, useToday } from "./DueDate";
+import { Attachments } from "./Attachments";
 import { Comments } from "./Comments";
 import { History } from "./History";
 import { Roles } from "./Roles";
@@ -371,6 +372,12 @@ function Editor({
           </section>
           {row && !trash && (
             <div className="min-w-0">
+              <Attachments
+                key={row.id + "-attachments"}
+                id={row.id}
+                user={user}
+                admin={admin}
+              />
               <Comments key={row.id} id={row.id} user={user} admin={admin} />
             </div>
           )}

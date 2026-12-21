@@ -5,6 +5,7 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
 }) => {
   let refreshCount = 0;
   let read = false;
+  let attached = false;
   const items: Record<string, unknown>[] = [];
   await page.route("**/api/v1/**", async (route) => {
     const req = route.request();
@@ -50,6 +51,34 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
       return ok(true);
     }
     if (path === "/api/v1/issues/issue") return ok(items[0]);
+    if (path === "/api/v1/issues/issue/attachments") {
+      const attachment = {
+        id: "file",
+        uploaderId: "user",
+        fileName: "notes.txt",
+        contentType: "text/plain",
+        size: 5,
+        createdAt: "2026-12-16T00:00:00Z",
+      };
+      if (req.method() === "POST") {
+        expect(req.headers()["content-type"]).toContain("multipart/form-data");
+        attached = true;
+        return ok(attachment);
+      }
+      return ok({
+        total: attached ? 1 : 0,
+        pageNumber: 1,
+        pageSize: 10,
+        items: attached ? [attachment] : [],
+      });
+    }
+    if (path === "/api/v1/issues/issue/attachments/file") {
+      if (req.method() === "DELETE") {
+        attached = false;
+        return ok(true);
+      }
+      return route.fulfill({ contentType: "text/plain", body: "notes" });
+    }
     if (path === "/api/v1/issues/issue/comments")
       return ok({ total: 0, items: [] });
     if (path === "/api/v1/checklist")
@@ -138,6 +167,26 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
   );
   await expect(dialog.locator(".issue-info")).toContainText("업무담당자");
   await expect(date).toHaveValue("2028-02-28");
+  if (!attached) {
+    const section = dialog.getByRole("region", { name: "첨부파일" });
+    await section
+      .getByLabel("첨부파일 선택")
+      .setInputFiles({
+        name: "notes.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("notes"),
+      });
+    await section.getByRole("button", { name: "첨부", exact: true }).click();
+    await expect(section.getByText("notes.txt", { exact: true })).toBeVisible();
+    const download = page.waitForEvent("download");
+    await section.getByRole("button", { name: "notes.txt 다운로드" }).click();
+    expect((await download).suggestedFilename()).toBe("notes.txt");
+    page.once("dialog", (d) => d.accept());
+    await section.getByRole("button", { name: "notes.txt 삭제" }).click();
+    await expect(section.getByText("notes.txt", { exact: true })).toHaveCount(
+      0,
+    );
+  }
   await dialog.getByRole("button", { name: "마감일 해제" }).click();
   await expect(date).toHaveValue("");
   await expect(badge).toHaveCount(0);
