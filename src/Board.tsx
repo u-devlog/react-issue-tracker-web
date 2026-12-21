@@ -1,11 +1,3 @@
-import {
-  Circle,
-  Clock3,
-  CircleCheck,
-  ArrowUp,
-  Minus,
-  ArrowDown,
-} from "lucide-react";
 import { Assignee, type Person } from "./Assignee";
 import type { View } from "./Sidebar";
 import { useState, useEffect, useRef } from "react";
@@ -47,6 +39,7 @@ export type Issue = {
   status: keyof typeof statuses;
   priority: keyof typeof priorities;
   dueDate: string | null;
+  createdAt: string;
   updatedAt: string;
 };
 const options = (labels: Record<string, string>) =>
@@ -66,6 +59,22 @@ function personLabel(
   return person.name + " (" + person.email + ")" + (id === user ? " · 나" : "");
 }
 
+function formatDate(value: string) {
+  return value
+    ? new Date(value).toLocaleString("ko-KR", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : "—";
+}
+function nickname(
+  person: Person | null | undefined,
+  id: string | null,
+  user: string,
+) {
+  if (!id) return "미지정";
+  return (person?.name ?? "정보 없음") + (id === user ? " (나)" : "");
+}
 function Editor({
   row,
   user,
@@ -92,15 +101,7 @@ function Editor({
   const [priority, setPriority] = useState<Issue["priority"]>(
     row?.priority ?? "MEDIUM",
   );
-  const StatusIcon = { OPEN: Circle, IN_PROGRESS: Clock3, DONE: CircleCheck }[
-    status
-  ];
-  const PriorityIcon = { HIGH: ArrowUp, MEDIUM: Minus, LOW: ArrowDown }[
-    priority
-  ];
   const [assignee, setAssignee] = useState(row?.assignee);
-  const assigneeId =
-    assignee === undefined ? (row?.assigneeId ?? null) : (assignee?.id ?? null);
   const isRequester = row?.createdBy === user;
   const isAssignee = row?.assigneeId === user;
   const canEdit = !!row && (admin || isRequester);
@@ -139,223 +140,281 @@ function Editor({
         e.preventDefault();
         if (!change.isPending) close();
       }}
-      className="panel m-auto p-6 w-[min(94vw,540px)]"
+      className="panel m-auto w-[min(96vw,890px)] max-h-[94dvh] open:flex flex-col overflow-hidden"
     >
-      <header className="issue-header" data-status={status}>
-        <div className="flex justify-between items-center mb-3">
-          <h1>{readonly ? "이슈 상세" : row ? "이슈 수정" : "새 이슈"}</h1>
-          <Button
-            variant="ghost"
-            aria-label="닫기"
-            disabled={change.isPending}
-            onClick={close}
-          >
-            <X />
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <span className="tag" data-status={status}>
-            <StatusIcon />
-            {statuses[status]}
-          </span>
-          <span className="tag" data-priority={priority}>
-            <PriorityIcon />
-            우선순위 {priorities[priority]}
-          </span>
-          {admin && row && (
-            <span className="rounded-md px-2 py-1 bg-indigo-500/15 text-xs font-semibold">
-              관리자
-            </span>
-          )}
-        </div>
-        {row && (
-          <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 border-t border-slate-400/25 pt-3 text-sm">
-            <dt className="font-semibold">업무요청자</dt>
-            <dd className="wrap-anywhere">
-              {personLabel(row.requester, row.createdBy, user)}
-            </dd>
-            <dt className="font-semibold">업무담당자</dt>
-            <dd className="wrap-anywhere">
-              {personLabel(assignee, assigneeId, user)}
-            </dd>
-          </dl>
-        )}
-        <DueDate date={dueDate} today={today} done={status === "DONE"} />
-      </header>
-      {readonly && row && !history && (
-        <article className="mb-5">
-          <small className="muted">
-            {types[row.type]} · {row.updatedAt.slice(0, 10)}
-          </small>
-          <h2 className="text-xl font-bold mt-1 break-words">{row.title}</h2>
-          <p className="my-5 whitespace-pre-wrap break-words leading-7">
-            {row.description || "설명이 없습니다."}
-          </p>
-
-          {statusOnly && (
-            <>
-              <div className="flex gap-2 mt-4 items-center">
-                <select
-                  aria-label="담당 이슈 상태"
-                  value={nextStatus}
-                  disabled={updateStatus.isPending}
-                  onChange={(e) =>
-                    chooseStatus(e.target.value as Issue["status"])
-                  }
-                >
-                  {options(statuses)}
-                </select>
-                <Button
-                  className="shrink-0 disabled:opacity-100 disabled:bg-slate-600 disabled:cursor-not-allowed"
-                  disabled={nextStatus === status || updateStatus.isPending}
-                  onClick={() => updateStatus.mutate(nextStatus)}
-                >
-                  상태 변경
-                </Button>
-              </div>
-              {updateStatus.error && (
-                <p role="alert">{message(updateStatus.error)}</p>
-              )}
-            </>
-          )}
-        </article>
-      )}
-      {canEdit && (
-        <Button
-          className="mb-3"
-          variant="ghost"
-          onClick={() => showHistory(!history)}
-        >
-          {history ? "이슈로 돌아가기" : "변경 이력"}
-        </Button>
-      )}
-      {history && row && canEdit && <History id={row.id} user={user} />}
-      <form
-        hidden={history || readonly}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!readonly) change.mutate(new FormData(e.currentTarget));
-        }}
+      <header
+        className="issue-header flex items-center gap-2 shrink-0"
+        data-status={status}
       >
-        <fieldset disabled={readonly || change.isPending}>
-          <label>
-            제목
-            <input
-              name="title"
-              required
-              pattern=".*\S.*"
-              maxLength={150}
-              defaultValue={row?.title}
-            />
-          </label>
-          <label>
-            설명
-            <textarea
-              rows={5}
-              name="description"
-              maxLength={5000}
-              defaultValue={row?.description ?? ""}
-            />
-          </label>
-          <div className="grid sm:grid-cols-3 gap-x-3">
-            <label>
-              유형
-              <select name="type" defaultValue={row?.type}>
-                {options(types)}
-              </select>
-            </label>
-            <label>
-              상태
-              <select
-                name="status"
-                value={status}
-                onChange={(e) => setStatus(e.target.value as Issue["status"])}
-              >
-                {options(statuses)}
-              </select>
-            </label>
-            <label>
-              우선순위
-              <select
-                name="priority"
-                value={priority}
-                onChange={(e) =>
-                  setPriority(e.target.value as Issue["priority"])
-                }
-              >
-                {options(priorities)}
-              </select>
-            </label>
-          </div>
-          <div className="flex items-end gap-2 mb-4">
-            <label className="grow min-w-0 mb-0">
-              마감일
-              <input
-                type="date"
-                aria-label="마감일"
-                max="9999-12-31"
-                min="0001-01-01"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-              />
-            </label>
-            {dueDate && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setDueDate("")}
-              >
-                마감일 해제
-              </Button>
-            )}
-          </div>
-          {!readonly && (
-            <>
-              {!row && (
-                <p className="mb-3">
-                  <b>업무요청자</b> 나
+        <h1 className="mr-auto text-xl!">
+          {history
+            ? "변경 이력"
+            : readonly
+              ? "이슈 상세"
+              : row
+                ? "이슈 수정"
+                : "새 이슈"}
+        </h1>
+        {admin && (
+          <span className="hidden sm:inline rounded-md px-2 py-1 bg-indigo-500/15 text-xs">
+            관리자
+          </span>
+        )}
+        {canEdit && (
+          <Button variant="ghost" onClick={() => showHistory(!history)}>
+            {history ? "이슈로 돌아가기" : "변경 이력"}
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          aria-label="닫기"
+          disabled={change.isPending || updateStatus.isPending}
+          onClick={close}
+        >
+          <X />
+        </Button>
+      </header>
+      {history && row && canEdit && (
+        <div className="overflow-auto px-5">
+          <History id={row.id} user={user} />
+        </div>
+      )}
+      <div hidden={history} className="overflow-y-auto">
+        <div className="editor-body">
+          <section className="min-w-0">
+            {readonly && row ? (
+              <>
+                <h2 className="text-xl font-bold wrap-anywhere">{row.title}</h2>
+                <p className="mt-3 whitespace-pre-wrap wrap-anywhere leading-6">
+                  {row.description || "설명이 없습니다."}
                 </p>
-              )}
-              <Assignee
-                person={assignee}
-                select={setAssignee}
-                id={row?.assigneeId}
-              />
-            </>
-          )}
-          {!readonly && (
-            <div className="flex justify-between flex-row-reverse">
-              <Button>{row ? "저장" : "등록"}</Button>
-              {row && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  onClick={() => {
-                    if (confirm("이 이슈를 삭제할까요?")) change.mutate(null);
-                  }}
-                >
-                  삭제
-                </Button>
-              )}
+              </>
+            ) : (
+              <fieldset disabled={change.isPending}>
+                <label>
+                  제목
+                  <input
+                    form="issue-edit"
+                    name="title"
+                    required
+                    pattern=".*\S.*"
+                    maxLength={150}
+                    defaultValue={row?.title}
+                  />
+                </label>
+                <label>
+                  설명
+                  <textarea
+                    form="issue-edit"
+                    name="description"
+                    rows={3}
+                    maxLength={5000}
+                    defaultValue={row?.description ?? ""}
+                  />
+                </label>
+              </fieldset>
+            )}
+          </section>
+          <section className="issue-info min-w-0">
+            <h2 className="font-bold mb-3">업무 정보</h2>
+            {readonly && row ? (
+              <div className="grid gap-3 mb-4">
+                {statusOnly ? (
+                  <div className="flex gap-2 items-center">
+                    <select
+                      className="min-w-0 flex-1"
+                      aria-label="담당 이슈 상태"
+                      value={nextStatus}
+                      disabled={updateStatus.isPending}
+                      onChange={(e) =>
+                        chooseStatus(e.target.value as Issue["status"])
+                      }
+                    >
+                      {options(statuses)}
+                    </select>
+                    <Button
+                      className="shrink-0 disabled:opacity-100 disabled:bg-slate-600"
+                      disabled={nextStatus === status || updateStatus.isPending}
+                      onClick={() => updateStatus.mutate(nextStatus)}
+                    >
+                      상태 변경
+                    </Button>
+                  </div>
+                ) : (
+                  <span className="tag w-fit" data-status={status}>
+                    {statuses[status]}
+                  </span>
+                )}
+                <div className="flex items-center gap-3">
+                  <span className="tag" data-priority={priority}>
+                    우선순위 {priorities[priority]}
+                  </span>
+                  {types[row.type]}
+                </div>
+                {dueDate ? (
+                  <DueDate
+                    date={dueDate}
+                    today={today}
+                    done={status === "DONE"}
+                  />
+                ) : (
+                  <span className="muted">마감일 미지정</span>
+                )}
+                <b>업무요청자</b>
+                <p className="wrap-anywhere">
+                  {personLabel(row.requester, row.createdBy, user)}
+                </p>
+                <b>업무담당자</b>
+                <p className="wrap-anywhere">
+                  {personLabel(row.assignee, row.assigneeId, user)}
+                </p>
+              </div>
+            ) : (
+              <form
+                id="issue-edit"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!readonly && !change.isPending)
+                    change.mutate(new FormData(e.currentTarget));
+                }}
+              >
+                <fieldset disabled={change.isPending}>
+                  <div className="grid grid-cols-2 gap-x-2">
+                    <label>
+                      상태
+                      <select
+                        data-status={status}
+                        className="border-l-4! border-l-[var(--tone)]!"
+                        name="status"
+                        value={status}
+                        onChange={(e) =>
+                          setStatus(e.target.value as Issue["status"])
+                        }
+                      >
+                        {options(statuses)}
+                      </select>
+                    </label>
+                    <label>
+                      우선순위
+                      <select
+                        data-priority={priority}
+                        className="border-l-4! border-l-[var(--tone)]!"
+                        name="priority"
+                        value={priority}
+                        onChange={(e) =>
+                          setPriority(e.target.value as Issue["priority"])
+                        }
+                      >
+                        {options(priorities)}
+                      </select>
+                    </label>
+                  </div>
+                  <label>
+                    유형
+                    <select name="type" defaultValue={row?.type}>
+                      {options(types)}
+                    </select>
+                  </label>
+                  <div className="mb-3">
+                    <div className="flex justify-between items-center">
+                      <label htmlFor="issue-date" className="mb-0!">
+                        마감일
+                      </label>
+                      {dueDate && (
+                        <button
+                          type="button"
+                          className="muted text-xs"
+                          onClick={() => setDueDate("")}
+                        >
+                          마감일 해제
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      className="w-full mt-1"
+                      id="issue-date"
+                      type="date"
+                      aria-label="마감일"
+                      max="9999-12-31"
+                      min="0001-01-01"
+                      value={dueDate}
+                      onChange={(e) => setDueDate(e.target.value)}
+                    />
+                    <DueDate
+                      date={dueDate}
+                      today={today}
+                      done={status === "DONE"}
+                      compact
+                    />
+                  </div>
+                  <b>업무요청자</b>
+                  <p className="mb-3 mt-1 wrap-anywhere">
+                    {row
+                      ? personLabel(row.requester, row.createdBy, user)
+                      : "나"}
+                  </p>
+                  <Assignee
+                    person={assignee}
+                    select={setAssignee}
+                    id={row?.assigneeId}
+                  />
+                </fieldset>
+              </form>
+            )}
+            {row && (
+              <div className="muted text-xs border-t border-slate-400/25 pt-3 space-y-1">
+                <p>등록일 · {formatDate(row.createdAt)}</p>
+                <p>최종 수정일 · {formatDate(row.updatedAt)}</p>
+              </div>
+            )}
+          </section>
+          {row && !trash && (
+            <div className="min-w-0">
+              <Comments key={row.id} id={row.id} user={user} admin={admin} />
             </div>
           )}
-        </fieldset>
-      </form>
-      {change.error && <p role="alert">{message(change.error)}</p>}
-      {trash && canEdit && (
-        <Button
-          disabled={change.isPending}
-          onClick={() => {
-            if (confirm("이 이슈를 복구할까요?")) change.mutate(null);
-          }}
-        >
-          이슈 복구
-        </Button>
-      )}
-      {row && !trash && (
-        <div hidden={history}>
-          <Comments key={row.id} id={row.id} user={user} admin={admin} />
         </div>
+      </div>
+      {!history && (
+        <footer className="shrink-0 flex gap-2 items-center justify-end px-5 py-3 border-t border-slate-400/25">
+          {(change.error || updateStatus.error) && (
+            <p role="alert">{message(change.error || updateStatus.error)}</p>
+          )}
+          {row && !readonly && (
+            <Button
+              className="mr-auto"
+              variant="destructive"
+              disabled={change.isPending}
+              onClick={() => {
+                if (confirm("이 이슈를 삭제할까요?")) change.mutate(null);
+              }}
+            >
+              삭제
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            disabled={change.isPending || updateStatus.isPending}
+            onClick={close}
+          >
+            {readonly ? "확인" : "취소"}
+          </Button>
+          {!readonly && (
+            <Button form="issue-edit" type="submit" disabled={change.isPending}>
+              {row ? "저장" : "등록"}
+            </Button>
+          )}
+          {trash && canEdit && (
+            <Button
+              disabled={change.isPending}
+              onClick={() => {
+                if (confirm("이 이슈를 복구할까요?")) change.mutate(null);
+              }}
+            >
+              이슈 복구
+            </Button>
+          )}
+        </footer>
       )}
     </dialog>
   );
@@ -364,10 +423,14 @@ export function Board({
   user,
   admin,
   view,
+  initialStatus,
+  openList,
 }: {
   user: string;
   admin: boolean;
   view: View;
+  initialStatus: Issue["status"] | "";
+  openList: (status: Issue["status"] | "") => void;
 }) {
   const today = useToday();
   const trash = view === "휴지통";
@@ -376,7 +439,7 @@ export function Board({
   const [params, set] = useState({
     page: 1,
     pageSize: 10,
-    status: "",
+    status: initialStatus as string,
     priority: "",
     keyword: "",
     dueOrder: "",
@@ -413,7 +476,13 @@ export function Board({
       {view === "칸반 보드" ? (
         <Kanban user={user} admin={admin} today={today} edit={edit} />
       ) : view === "대시보드" ? (
-        <Dashboard user={user} admin={admin} today={today} openIssue={edit} />
+        <Dashboard
+          openList={openList}
+          user={user}
+          admin={admin}
+          today={today}
+          openIssue={edit}
+        />
       ) : roles && admin ? (
         <>
           <h1 className="mb-6">권한 관리</h1>
@@ -501,7 +570,7 @@ export function Board({
                 return (
                   <button
                     key={row.id}
-                    className="issue flex w-full items-center gap-3 p-4 text-left"
+                    className="issue flex flex-wrap w-full items-center gap-3 p-4 text-left"
                     onClick={() => edit(row)}
                   >
                     <Icon
@@ -513,18 +582,13 @@ export function Board({
                       <span className="flex flex-col xl:flex-row xl:flex-wrap gap-x-4 mt-1 muted text-xs">
                         <span className="truncate">
                           업무요청자 ·{" "}
-                          {personLabel(row.requester, row.createdBy, user)}
+                          {nickname(row.requester, row.createdBy, user)}
                         </span>
                         <span className="truncate">
                           업무담당자 ·{" "}
-                          {personLabel(row.assignee, row.assigneeId, user)}
+                          {nickname(row.assignee, row.assigneeId, user)}
                         </span>
                       </span>
-                      <DueDate
-                        date={row.dueDate}
-                        today={today}
-                        done={row.status === "DONE"}
-                      />
                     </span>
                     <span
                       className={
@@ -536,9 +600,18 @@ export function Board({
                     <span className={"badge " + row.status}>
                       {statuses[row.status]}
                     </span>
-                    <time className="muted hidden sm:inline text-xs">
-                      {row.updatedAt.slice(0, 10)}
-                    </time>
+                    <span className="flex justify-end w-full sm:w-36 shrink-0 text-xs">
+                      {row.dueDate ? (
+                        <DueDate
+                          date={row.dueDate}
+                          today={today}
+                          done={row.status === "DONE"}
+                          list
+                        />
+                      ) : (
+                        <span className="muted">마감일 미지정</span>
+                      )}
+                    </span>
                   </button>
                 );
               })

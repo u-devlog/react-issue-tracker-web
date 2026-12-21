@@ -34,10 +34,14 @@ export function DueDate({
   date,
   done,
   today,
+  compact = false,
+  list = false,
 }: {
   date: string | null;
   done: boolean;
   today: number;
+  compact?: boolean;
+  list?: boolean;
 }) {
   if (!date) return null;
   const days = (Date.parse(date) - today) / 86400000;
@@ -45,7 +49,7 @@ export function DueDate({
   const soon = !done && days >= 0 && days <= 3;
   const label = late
     ? "기한 초과"
-    : soon
+    : soon || (list && !done)
       ? days === 0
         ? "오늘 마감"
         : "마감 D-" + days
@@ -53,10 +57,20 @@ export function DueDate({
   return (
     <time
       dateTime={date}
-      className={"deadline " + (late ? "late" : soon ? "soon" : "muted")}
+      className={
+        "deadline " +
+        (list ? "flex-wrap justify-end text-right " : "") +
+        (late ? "late" : soon ? "soon" : "muted")
+      }
     >
       <CalendarDays size={14} />
-      {label} · {date}
+      {label}
+      {!compact && (
+        <span className={list ? "block" : ""}>
+          {list ? "" : " · "}
+          {date}
+        </span>
+      )}
     </time>
   );
 }

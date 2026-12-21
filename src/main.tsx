@@ -8,7 +8,7 @@ import {
 import { Layers, ArrowRight, Moon, Sun } from "lucide-react";
 import { api, cache, login, message, signedIn } from "./api";
 import { Button } from "./button";
-import { Board } from "./Board";
+import { Board, type Issue } from "./Board";
 import { Sidebar, type View } from "./Sidebar";
 import "./style.css";
 
@@ -93,7 +93,12 @@ function Auth({ done }: { done: () => void }) {
 function App() {
   const [active, set] = useState(signedIn);
   const [dark, toggle] = useState(localStorage.theme === "dark");
-  const [view, navigate] = useState<View>("전체 이슈");
+  const [{ view, initialStatus }, setView] = useState<{
+    view: View;
+    initialStatus: Issue["status"] | "";
+  }>({ view: "전체 이슈", initialStatus: "" });
+  const navigate = (view: View, initialStatus: Issue["status"] | "" = "") =>
+    setView({ view, initialStatus });
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     localStorage.theme = dark ? "dark" : "light";
@@ -151,7 +156,9 @@ function App() {
               ? "전체 이슈"
               : view
           }
-          key={me.data.id + me.data.role + view}
+          key={me.data.id + me.data.role + view + initialStatus}
+          initialStatus={initialStatus}
+          openList={(status) => navigate("전체 이슈", status)}
           user={me.data.id}
           admin={me.data.role === "ADMIN"}
         />
