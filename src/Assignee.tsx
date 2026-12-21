@@ -38,10 +38,10 @@ export function Assignee({
         name="assigneeId"
         value={person === undefined ? (id ?? "") : (person?.id ?? "")}
       />
-      <div className="flex items-center gap-2 mb-2">
+      <div className="flex flex-wrap items-center gap-2 mb-2">
         <UserRound size={16} />
         <b className="shrink-0">업무담당자</b>
-        <span className="truncate">
+        <span className="order-last w-full wrap-anywhere">
           {person
             ? person.name + " (" + person.email + ")"
             : person === undefined && id

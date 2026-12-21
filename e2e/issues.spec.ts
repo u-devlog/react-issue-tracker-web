@@ -116,6 +116,7 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
   ).toBeVisible();
   await expect(page.locator(".issue")).toContainText("업무요청자 · 테스터");
   await expect(page.locator(".issue")).toContainText("업무담당자 · 미지정");
+  await expect(page.locator(".issue")).not.toContainText("@");
   expect(items).toHaveLength(1);
   await page.getByLabel("알림, 읽지 않음 1개").click();
   await page.getByText("업무에 댓글이 작성되었습니다.").click();
@@ -123,33 +124,38 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     "로그인 화면 개선",
   );
   await expect(page.getByLabel("알림, 읽지 않음 0개")).toBeAttached();
-  await expect(dialog.locator("header dt")).toHaveText([
-    "업무요청자",
-    "업무담당자",
-  ]);
-  await expect(dialog.locator("header dd")).toHaveText([
-    /테스터.*나/,
-    "미지정",
-  ]);
+  await expect(dialog.locator(".issue-info")).toContainText(
+    "테스터 (demo@example.invalid) · 나",
+  );
+  await expect(dialog.locator(".issue-info")).toContainText("업무담당자");
   await expect(date).toHaveValue("2028-02-28");
   await dialog.getByRole("button", { name: "마감일 해제" }).click();
   await expect(date).toHaveValue("");
   await expect(badge).toHaveCount(0);
   await dialog.getByLabel("닫기").click();
   await page.getByRole("button", { name: "대시보드" }).click();
+  for (const [label, status] of [
+    ["진행 중 0건 보기", "IN_PROGRESS"],
+    ["완료 0건 보기", "DONE"],
+    ["대기 1건 보기", "OPEN"],
+    ["전체 이슈 1건 보기", ""],
+  ]) {
+    await page.getByRole("button", { name: label }).click();
+    await expect(page.getByLabel("상태", { exact: true })).toHaveValue(status);
+    await expect(page.locator(".issue")).toHaveCount(
+      status === "" || status === "OPEN" ? 1 : 0,
+    );
+    await page.getByRole("button", { name: "대시보드" }).click();
+  }
   await expect(page.getByRole("img", { name: "완료율 0%" })).toBeVisible();
   await page
     .getByRole("region", { name: "기한 초과" })
     .getByText("로그인 화면 개선")
     .click();
-  await expect(dialog.locator("header dt")).toHaveText([
-    "업무요청자",
-    "업무담당자",
-  ]);
-  await expect(dialog.locator("header dd")).toHaveText([
-    /테스터.*나/,
-    "미지정",
-  ]);
+  await expect(dialog.locator(".issue-info")).toContainText(
+    "테스터 (demo@example.invalid) · 나",
+  );
+  await expect(dialog.locator(".issue-info")).toContainText("업무담당자");
   await expect(date).toHaveValue("2028-02-28");
   await dialog.getByLabel("닫기").click();
   await page.getByRole("button", { name: "칸반 보드" }).click();

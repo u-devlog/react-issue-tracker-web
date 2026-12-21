@@ -110,7 +110,13 @@ function Deadlines({
   );
 }
 
-export function Dashboard({ user, admin, today, openIssue }: Props) {
+export function Dashboard({
+  user,
+  admin,
+  today,
+  openIssue,
+  openList,
+}: Props & { openList: (status: Issue["status"] | "") => void }) {
   const [overduePage, setOverdue] = useState(1);
   const [upcomingPage, setUpcoming] = useState(1);
   const date = new Date(today).toISOString().slice(0, 10);
@@ -133,10 +139,34 @@ export function Dashboard({ user, admin, today, openIssue }: Props) {
       ).data.data,
   });
   const cards = [
-    { key: "total", name: "전체 이슈", icon: ListTodo, color: "#6366f1" },
-    { key: "open", name: "대기", icon: Circle, color: "#94a3b8" },
-    { key: "inProgress", name: "진행 중", icon: Clock3, color: "#3884ee" },
-    { key: "done", name: "완료", icon: CircleCheck, color: "#10b981" },
+    {
+      key: "total",
+      status: "",
+      name: "전체 이슈",
+      icon: ListTodo,
+      color: "#6366f1",
+    },
+    {
+      key: "open",
+      status: "OPEN",
+      name: "대기",
+      icon: Circle,
+      color: "#94a3b8",
+    },
+    {
+      key: "inProgress",
+      status: "IN_PROGRESS",
+      name: "진행 중",
+      icon: Clock3,
+      color: "#3884ee",
+    },
+    {
+      key: "done",
+      status: "DONE",
+      name: "완료",
+      icon: CircleCheck,
+      color: "#10b981",
+    },
   ] as const;
   return (
     <>
@@ -164,17 +194,23 @@ export function Dashboard({ user, admin, today, openIssue }: Props) {
       ) : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {cards.map(({ key, name, icon: Icon, color }) => (
-              <section key={key} className="panel p-4" aria-label={name}>
-                <h2 className="flex gap-2 items-center font-semibold">
+            {cards.map(({ key, status, name, icon: Icon, color }) => (
+              <button
+                key={key}
+                className="panel p-4 text-left hover:shadow-md hover:ring-2 hover:ring-indigo-400 focus-visible:ring-2 transition"
+                aria-label={name + " " + data[key] + "건 보기"}
+                onClick={() => openList(status)}
+              >
+                <span className="flex gap-2 items-center font-semibold">
                   <Icon size={18} color={color} />
                   {name}
-                </h2>
-                <p className="text-3xl font-bold mt-3 tabular-nums">
+                  <ChevronRight className="ml-auto muted" />
+                </span>
+                <span className="block text-3xl font-bold mt-3 tabular-nums">
                   {data[key]}
                   <span className="muted font-normal text-sm ml-1">건</span>
-                </p>
-              </section>
+                </span>
+              </button>
             ))}
           </div>
           <section className="panel my-5 p-5 flex gap-6 items-center">
