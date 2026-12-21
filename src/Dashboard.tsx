@@ -14,6 +14,7 @@ import {
 import { api, message } from "./api";
 import { Button } from "./button";
 import { DueDate } from "./DueDate";
+import { TodayChecklist } from "./Checklist";
 import { Notifications } from "./Notifications";
 import type { Issue } from "./Board";
 
@@ -31,8 +32,6 @@ type Stats = {
   completionRate: number;
   overdue: Page;
   upcoming: Page;
-  myToday: Page;
-  myOverdue: Page;
 };
 type Props = {
   user: string;
@@ -47,29 +46,15 @@ function Deadlines({
   today,
   openIssue,
   setPage,
-  mine = false,
-}: {
-  late: boolean;
-  page: Page;
-  setPage: (n: number) => void;
-  mine?: boolean;
-} & Pick<Props, "today" | "openIssue">) {
-  const title = mine
-    ? late
-      ? "지연된 내 업무"
-      : "오늘 마감"
-    : late
-      ? "기한 초과"
-      : "마감 임박";
+}: { late: boolean; page: Page; setPage: (n: number) => void } & Pick<
+  Props,
+  "today" | "openIssue"
+>) {
+  const title = late ? "기한 초과" : "마감 임박";
   const Icon = late ? CalendarX2 : CalendarClock;
   const pages = Math.max(1, Math.ceil(page.total / page.pageSize));
   return (
-    <section
-      className={
-        mine ? "min-w-0 flex flex-col" : "panel min-w-0 p-5 flex flex-col"
-      }
-      aria-label={title}
-    >
+    <section className="panel min-w-0 p-5 flex flex-col" aria-label={title}>
       <h2 className="flex items-center gap-2 font-bold text-base mb-2">
         <Icon
           size={19}
@@ -88,15 +73,8 @@ function Deadlines({
             <b className="block truncate">{row.title}</b>
             <DueDate date={row.dueDate} today={today} done={false} />
           </span>
-          <span className="flex flex-col items-end gap-1 text-xs shrink-0">
-            {mine && (
-              <span className="tag" data-priority={row.priority}>
-                {{ HIGH: "높음", MEDIUM: "보통", LOW: "낮음" }[row.priority]}
-              </span>
-            )}
-            <span className="muted">
-              {row.status === "OPEN" ? "대기" : "진행 중"}
-            </span>
+          <span className="muted text-xs">
+            {row.status === "OPEN" ? "대기" : "진행 중"}
           </span>
           <ChevronRight className="muted shrink-0" />
         </button>
@@ -139,11 +117,13 @@ export function Dashboard({
   today,
   openIssue,
   openList,
-}: Props & { openList: (status: Issue["status"] | "") => void }) {
+  openChecklist,
+}: Props & {
+  openList: (status: Issue["status"] | "") => void;
+  openChecklist: () => void;
+}) {
   const [overduePage, setOverdue] = useState(1);
   const [upcomingPage, setUpcoming] = useState(1);
-  const [todayPage, setTodayPage] = useState(1);
-  const [myOverduePage, setMyOverduePage] = useState(1);
   const date = new Date(today).toISOString().slice(0, 10);
   const { data, error, refetch, isFetching } = useQuery({
     queryKey: [
@@ -154,20 +134,12 @@ export function Dashboard({
       date,
       overduePage,
       upcomingPage,
-      todayPage,
-      myOverduePage,
     ],
     queryFn: async ({ signal }): Promise<Stats> =>
       (
         await api.get("/issues/dashboard", {
           signal,
-          params: {
-            today: date,
-            overduePage,
-            upcomingPage,
-            todayPage,
-            myOverduePage,
-          },
+          params: { today: date, overduePage, upcomingPage },
         })
       ).data.data,
   });
@@ -246,42 +218,11 @@ export function Dashboard({
               </button>
             ))}
           </div>
-          <section aria-label="오늘 할 일" className="panel my-5 p-5">
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <div>
-                <h2 className="font-bold text-lg">
-                  오늘 할 일{" "}
-                  <span className="text-sm muted">
-                    {data.myToday.total + data.myOverdue.total}건
-                  </span>
-                </h2>
-                <p className="muted text-xs mt-1">
-                  오늘까지 처리해야 하는 내 담당 업무
-                </p>
-              </div>
-              <CalendarClock className="text-indigo-500 shrink-0" size={22} />
-            </div>
-            <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
-              <Deadlines
-                mine
-                late={false}
-                page={data.myToday}
-                today={today}
-                openIssue={openIssue}
-                setPage={setTodayPage}
-              />
-              <div className="border-t lg:border-t-0 lg:border-l border-slate-400/25 pt-4 lg:pt-0 lg:pl-6">
-                <Deadlines
-                  mine
-                  late
-                  page={data.myOverdue}
-                  today={today}
-                  openIssue={openIssue}
-                  setPage={setMyOverduePage}
-                />
-              </div>
-            </div>
-          </section>
+          <TodayChecklist
+            user={user}
+            today={today}
+            openChecklist={openChecklist}
+          />
           <section className="panel my-5 p-5 flex gap-6 items-center">
             <div
               role="img"

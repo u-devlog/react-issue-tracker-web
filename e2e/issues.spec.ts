@@ -52,6 +52,15 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     if (path === "/api/v1/issues/issue") return ok(items[0]);
     if (path === "/api/v1/issues/issue/comments")
       return ok({ total: 0, items: [] });
+    if (path === "/api/v1/checklist")
+      return ok([
+        {
+          id: "task",
+          taskDate: "2028-02-29",
+          title: "개인 할 일",
+          isCompleted: false,
+        },
+      ]);
     if (path === "/api/v1/issues/dashboard") {
       const page = { pageNumber: 1, pageSize: 5, total: 0, items: [] };
       return ok({
@@ -62,8 +71,6 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
         completionRate: 0,
         overdue: { ...page, total: 1, items },
         upcoming: page,
-        myToday: page,
-        myOverdue: { ...page, total: 1, items },
       });
     }
     if (path === "/api/v1/issues") {
@@ -154,13 +161,12 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     name: "오늘 할 일",
     exact: true,
   });
-  await expect(todayTasks).toContainText("1건");
   await expect(
-    todayTasks.getByRole("region", { name: "오늘 마감", exact: true }),
-  ).toContainText("0건");
-  await todayTasks.getByText("로그인 화면 개선").click();
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel("닫기").click();
+    todayTasks.getByText("개인 할 일", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    todayTasks.getByText("로그인 화면 개선", { exact: true }),
+  ).toHaveCount(0);
   await page
     .getByRole("region", { name: "기한 초과" })
     .getByText("로그인 화면 개선")

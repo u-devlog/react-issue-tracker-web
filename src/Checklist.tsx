@@ -28,6 +28,130 @@ type Change =
   | { action: "delete"; id: string };
 
 const formatDay = (day: number) => new Date(day).toISOString().slice(0, 10);
+const checklistKey = (user: string, date: string) => ["checklist", user, date];
+function useChecklistItems(user: string, date: string) {
+  return useQuery({
+    queryKey: checklistKey(user, date),
+    queryFn: async ({ signal }): Promise<Item[]> =>
+      (await api.get("/checklist", { params: { date }, signal })).data.data,
+  });
+}
+const completeItem = (id: string, isCompleted: boolean) =>
+  api.patch("/checklist/" + id + "/complete", { isCompleted });
+
+export function TodayChecklist({
+  user,
+  today,
+  openChecklist,
+}: {
+  user: string;
+  today: number;
+  openChecklist: () => void;
+}) {
+  const date = formatDay(today);
+  const list = useChecklistItems(user, date);
+  const items = list.data ?? [];
+  const done = items.filter((item) => item.isCompleted).length;
+  const rate = items.length ? Math.round((done * 100) / items.length) : 0;
+  const change = useMutation({
+    mutationFn: ({ id, isCompleted }: { id: string; isCompleted: boolean }) =>
+      completeItem(id, isCompleted),
+    onSuccess: () =>
+      cache.invalidateQueries({
+        queryKey: checklistKey(user, date),
+        exact: true,
+      }),
+  });
+  const ordered = [
+    ...items.filter((item) => !item.isCompleted),
+    ...items.filter((item) => item.isCompleted),
+  ];
+  return (
+    <section className="panel p-5 my-5" aria-label="오늘 할 일">
+      <div className="flex justify-between items-center gap-2 mb-3">
+        <div>
+          <h2 className="font-bold text-lg">오늘 할 일</h2>
+          <p className="muted text-xs mt-1">개인 체크리스트</p>
+        </div>
+        <Button variant="ghost" onClick={openChecklist}>
+          체크리스트 <ChevronRight size={16} />
+        </Button>
+      </div>
+      {list.isPending ? (
+        <p>불러오는 중…</p>
+      ) : list.error ? (
+        <p role="alert">
+          체크리스트를 불러오지 못했습니다.{" "}
+          <Button variant="ghost" onClick={() => list.refetch()}>
+            다시 시도
+          </Button>
+        </p>
+      ) : (
+        <>
+          <div className="flex justify-between text-sm mb-2">
+            <span>
+              완료 {done} / {items.length}
+            </span>
+            <b>{rate}%</b>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="오늘 체크리스트 완료율"
+            aria-valuenow={rate}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-2 rounded-full bg-slate-400/20 overflow-hidden mb-3"
+          >
+            <div
+              className="h-full bg-emerald-500 rounded-full transition-all"
+              style={{ width: rate + "%" }}
+            />
+          </div>
+          {ordered.length ? (
+            <ul className="max-h-48 overflow-y-auto overscroll-contain">
+              {ordered.map((item) => (
+                <li key={item.id} className="border-t border-slate-400/20">
+                  <label className="flex items-center gap-3 py-2 mb-0! cursor-pointer">
+                    <input
+                      type="checkbox"
+                      aria-label={item.title + " 완료"}
+                      checked={item.isCompleted}
+                      disabled={change.isPending}
+                      className="size-4 shrink-0 accent-indigo-600"
+                      onChange={(e) =>
+                        change.mutate({
+                          id: item.id,
+                          isCompleted: e.target.checked,
+                        })
+                      }
+                    />
+                    <span
+                      className={
+                        "wrap-anywhere " +
+                        (item.isCompleted ? "line-through muted" : "")
+                      }
+                    >
+                      {item.title}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted py-4 text-sm text-center">
+              오늘 등록된 할 일이 없습니다.
+            </p>
+          )}
+          {change.isError && (
+            <p role="alert" className="text-red-500">
+              완료 상태를 변경하지 못했습니다.
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
 
 export function Checklist({
   user,
@@ -44,12 +168,8 @@ export function Checklist({
     null,
   );
   const [showCompleted, setShowCompleted] = useState(true);
-  const key = ["checklist", user, date];
-  const list = useQuery({
-    queryKey: key,
-    queryFn: async ({ signal }): Promise<Item[]> =>
-      (await api.get("/checklist", { params: { date }, signal })).data.data,
-  });
+  const key = checklistKey(user, date);
+  const list = useChecklistItems(user, date);
   const change = useMutation({
     mutationFn: async (input: Change) => {
       if (input.action === "create")
@@ -58,7 +178,7 @@ export function Checklist({
       if (input.action === "rename")
         return api.put(url, { title: input.title });
       if (input.action === "complete")
-        return api.patch(url + "/complete", { isCompleted: input.isCompleted });
+        return completeItem(input.id, input.isCompleted);
       return api.delete(url);
     },
     onSuccess: async (_, input) => {

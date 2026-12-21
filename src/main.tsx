@@ -159,6 +159,7 @@ function App() {
           key={me.data.id + me.data.role + view + initialStatus}
           initialStatus={initialStatus}
           openList={(status) => navigate("전체 이슈", status)}
+          openChecklist={() => navigate("오늘 체크리스트")}
           user={me.data.id}
           admin={me.data.role === "ADMIN"}
         />

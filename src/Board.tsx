@@ -426,12 +426,14 @@ export function Board({
   view,
   initialStatus,
   openList,
+  openChecklist,
 }: {
   user: string;
   admin: boolean;
   view: View;
   initialStatus: Issue["status"] | "";
   openList: (status: Issue["status"] | "") => void;
+  openChecklist: () => void;
 }) {
   const today = useToday();
   const trash = view === "휴지통";
@@ -485,6 +487,7 @@ export function Board({
       ) : view === "대시보드" ? (
         <Dashboard
           openList={openList}
+          openChecklist={openChecklist}
           user={user}
           admin={admin}
           today={today}
