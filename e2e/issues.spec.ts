@@ -4,6 +4,7 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
   page,
 }) => {
   let refreshCount = 0;
+  let read = false;
   const items: Record<string, unknown>[] = [];
   await page.route("**/api/v1/**", async (route) => {
     const req = route.request();
@@ -21,6 +22,32 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
       return route.fulfill({ status: 401 });
     if (path === "/api/v1/users/me")
       return ok({ id: "user", name: "테스터", role: "USER" });
+    if (path === "/api/v1/notifications") {
+      return ok({
+        unreadCount: read ? 0 : 1,
+        hasMore: false,
+        items: [
+          {
+            id: "notice",
+            issueId: "issue",
+            title: "로그인 화면 개선",
+            kind: "COMMENT",
+            createdAt: "2026-12-16T00:00:00Z",
+            isRead: read,
+          },
+        ],
+      });
+    }
+    if (
+      path === "/api/v1/notifications/notice/read" &&
+      req.method() === "PATCH"
+    ) {
+      read = true;
+      return ok(true);
+    }
+    if (path === "/api/v1/issues/issue") return ok(items[0]);
+    if (path === "/api/v1/issues/issue/comments")
+      return ok({ total: 0, items: [] });
     if (path === "/api/v1/issues") {
       if (req.method() === "POST") {
         const row = {
@@ -49,5 +76,11 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     page.getByRole("button", { name: /로그인 화면 개선/ }),
   ).toBeVisible();
   expect(items).toHaveLength(1);
+  await page.getByLabel("알림, 읽지 않음 1개").click();
+  await page.getByText("업무에 댓글이 작성되었습니다.").click();
+  await expect(dialog.getByLabel("제목", { exact: true })).toHaveValue(
+    "로그인 화면 개선",
+  );
+  await expect(page.getByLabel("알림, 읽지 않음 0개")).toBeAttached();
   expect(refreshCount).toBe(1);
 });
