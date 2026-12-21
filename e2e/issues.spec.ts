@@ -66,6 +66,11 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
           ...req.postDataJSON(),
           id: "issue",
           createdBy: "user",
+          requester: {
+            id: "user",
+            name: "테스터",
+            email: "demo@example.invalid",
+          },
           updatedAt: "2026-12-16T00:00:00Z",
         };
         items.push(row);
@@ -103,6 +108,8 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
   await expect(
     page.getByRole("button", { name: /로그인 화면 개선/ }),
   ).toBeVisible();
+  await expect(page.locator(".issue")).toContainText("업무요청자 · 테스터");
+  await expect(page.locator(".issue")).toContainText("업무담당자 · 미지정");
   expect(items).toHaveLength(1);
   await page.getByLabel("알림, 읽지 않음 1개").click();
   await page.getByText("업무에 댓글이 작성되었습니다.").click();
@@ -110,6 +117,14 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     "로그인 화면 개선",
   );
   await expect(page.getByLabel("알림, 읽지 않음 0개")).toBeAttached();
+  await expect(dialog.locator("header dt")).toHaveText([
+    "업무요청자",
+    "업무담당자",
+  ]);
+  await expect(dialog.locator("header dd")).toHaveText([
+    /테스터.*나/,
+    "미지정",
+  ]);
   await expect(date).toHaveValue("2028-02-28");
   await dialog.getByRole("button", { name: "마감일 해제" }).click();
   await expect(date).toHaveValue("");
@@ -121,6 +136,14 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     .getByRole("region", { name: "기한 초과" })
     .getByText("로그인 화면 개선")
     .click();
+  await expect(dialog.locator("header dt")).toHaveText([
+    "업무요청자",
+    "업무담당자",
+  ]);
+  await expect(dialog.locator("header dd")).toHaveText([
+    /테스터.*나/,
+    "미지정",
+  ]);
   await expect(date).toHaveValue("2028-02-28");
   expect(refreshCount).toBe(1);
 });
