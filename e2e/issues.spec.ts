@@ -117,6 +117,14 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     "로그인 화면 개선",
   );
   await expect(page.getByLabel("알림, 읽지 않음 0개")).toBeAttached();
+  await expect(dialog.locator("header dt")).toHaveText([
+    "업무요청자",
+    "업무담당자",
+  ]);
+  await expect(dialog.locator("header dd")).toHaveText([
+    /테스터.*나/,
+    "미지정",
+  ]);
   await expect(date).toHaveValue("2028-02-28");
   await dialog.getByRole("button", { name: "마감일 해제" }).click();
   await expect(date).toHaveValue("");
@@ -128,6 +136,14 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     .getByRole("region", { name: "기한 초과" })
     .getByText("로그인 화면 개선")
     .click();
+  await expect(dialog.locator("header dt")).toHaveText([
+    "업무요청자",
+    "업무담당자",
+  ]);
+  await expect(dialog.locator("header dd")).toHaveText([
+    /테스터.*나/,
+    "미지정",
+  ]);
   await expect(date).toHaveValue("2028-02-28");
   expect(refreshCount).toBe(1);
 });

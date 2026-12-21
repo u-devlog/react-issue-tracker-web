@@ -97,6 +97,9 @@ function Editor({
   const PriorityIcon = { HIGH: ArrowUp, MEDIUM: Minus, LOW: ArrowDown }[
     priority
   ];
+  const [assignee, setAssignee] = useState(row?.assignee);
+  const assigneeId =
+    assignee === undefined ? (row?.assigneeId ?? null) : (assignee?.id ?? null);
   const isRequester = row?.createdBy === user;
   const isAssignee = row?.assigneeId === user;
   const canEdit = !!row && (admin || isRequester);
@@ -158,25 +161,23 @@ function Editor({
             <PriorityIcon />
             우선순위 {priorities[priority]}
           </span>
+          {admin && row && (
+            <span className="rounded-md px-2 py-1 bg-indigo-500/15 text-xs font-semibold">
+              관리자
+            </span>
+          )}
         </div>
         {row && (
-          <div className="flex flex-wrap gap-2 mt-2 text-xs font-semibold">
-            {admin && (
-              <span className="rounded-md px-2 py-1 bg-indigo-500/15">
-                관리자
-              </span>
-            )}
-            {isRequester && (
-              <span className="rounded-md px-2 py-1 bg-indigo-500/15">
-                업무요청자 · 나
-              </span>
-            )}
-            {isAssignee && (
-              <span className="rounded-md px-2 py-1 bg-teal-500/15">
-                업무담당자 · 나
-              </span>
-            )}
-          </div>
+          <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 border-t border-slate-400/25 pt-3 text-sm">
+            <dt className="font-semibold">업무요청자</dt>
+            <dd className="wrap-anywhere">
+              {personLabel(row.requester, row.createdBy, user)}
+            </dd>
+            <dt className="font-semibold">업무담당자</dt>
+            <dd className="wrap-anywhere">
+              {personLabel(assignee, assigneeId, user)}
+            </dd>
+          </dl>
         )}
         <DueDate date={dueDate} today={today} done={status === "DONE"} />
       </header>
@@ -189,11 +190,7 @@ function Editor({
           <p className="my-5 whitespace-pre-wrap break-words leading-7">
             {row.description || "설명이 없습니다."}
           </p>
-          <p className="border-t border-slate-400/25 pt-4 break-all">
-            <b>업무요청자</b> {personLabel(row.requester, row.createdBy, user)}
-            <br />
-            <b>업무담당자</b> {personLabel(row.assignee, row.assigneeId, user)}
-          </p>
+
           {statusOnly && (
             <>
               <div className="flex gap-2 mt-4 items-center">
@@ -313,11 +310,16 @@ function Editor({
           </div>
           {!readonly && (
             <>
-              <p className="mb-3 break-all">
-                <b>업무요청자</b>{" "}
-                {row ? personLabel(row.requester, row.createdBy, user) : "나"}
-              </p>
-              <Assignee initial={row?.assignee} id={row?.assigneeId} />
+              {!row && (
+                <p className="mb-3">
+                  <b>업무요청자</b> 나
+                </p>
+              )}
+              <Assignee
+                person={assignee}
+                select={setAssignee}
+                id={row?.assigneeId}
+              />
             </>
           )}
           {!readonly && (

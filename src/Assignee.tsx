@@ -4,13 +4,14 @@ import { api } from "./api";
 import { Search, UserRound } from "lucide-react";
 export type Person = { id: string; name: string; email: string };
 export function Assignee({
-  initial,
+  person,
+  select,
   id,
 }: {
-  initial?: Person | null;
+  person?: Person | null;
+  select: (value: Person | null) => void;
   id?: string | null;
 }) {
-  const [person, select] = useState(initial);
   const [keyword, set] = useState("");
   const [term, search] = useState("");
   useEffect(() => {
