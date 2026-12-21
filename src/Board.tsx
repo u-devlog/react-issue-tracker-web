@@ -23,6 +23,7 @@ import {
 import { api, cache, message } from "./api";
 import { Button } from "./button";
 
+import { Kanban } from "./Kanban";
 import { Dashboard } from "./Dashboard";
 import { Notifications } from "./Notifications";
 import { DueDate, useToday } from "./DueDate";
@@ -382,7 +383,7 @@ export function Board({
   });
   const { page, pageSize, status, priority, keyword } = params;
   const list = useQuery({
-    enabled: !roles && view !== "대시보드",
+    enabled: !roles && view !== "대시보드" && view !== "칸반 보드",
     queryKey: ["issues", user, admin, view, params],
     queryFn: async ({ signal }) =>
       (
@@ -409,7 +410,9 @@ export function Board({
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize));
   return (
     <main className="min-w-0 flex-1 px-5 py-8 md:p-12 max-w-6xl mx-auto">
-      {view === "대시보드" ? (
+      {view === "칸반 보드" ? (
+        <Kanban user={user} admin={admin} today={today} edit={edit} />
+      ) : view === "대시보드" ? (
         <Dashboard user={user} admin={admin} today={today} openIssue={edit} />
       ) : roles && admin ? (
         <>

@@ -45,6 +45,10 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
       read = true;
       return ok(true);
     }
+    if (path === "/api/v1/issues/issue/status" && req.method() === "PATCH") {
+      items[0].status = req.postDataJSON().status;
+      return ok(true);
+    }
     if (path === "/api/v1/issues/issue") return ok(items[0]);
     if (path === "/api/v1/issues/issue/comments")
       return ok({ total: 0, items: [] });
@@ -76,7 +80,9 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
         items.push(row);
         return ok(row);
       }
-      return ok({ items, total: items.length });
+      const filter = new URL(req.url()).searchParams.get("status");
+      const rows = items.filter((row) => !filter || row.status === filter);
+      return ok({ items: rows, total: rows.length });
     }
     return route.abort();
   });
@@ -145,5 +151,20 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     "미지정",
   ]);
   await expect(date).toHaveValue("2028-02-28");
+  await dialog.getByLabel("닫기").click();
+  await page.getByRole("button", { name: "칸반 보드" }).click();
+  const column = (name: string) =>
+    page.getByRole("region", { name, exact: true });
+  const title = "로그인 화면 개선";
+  const start = await column("대기").getByText(title).boundingBox();
+  const end = await column("진행 중").boundingBox();
+  await page.mouse.move(start!.x + 10, start!.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(end!.x + 60, end!.y + 80, { steps: 15 });
+  await page.mouse.up();
+  await expect(column("진행 중").getByText(title)).toBeVisible();
+  await page.getByLabel(title + " 상태").selectOption("DONE");
+  await column("완료").getByText(title).click();
+  await expect(dialog.locator('select[name="status"]')).toHaveValue("DONE");
   expect(refreshCount).toBe(1);
 });
