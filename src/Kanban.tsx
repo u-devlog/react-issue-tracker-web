@@ -16,6 +16,8 @@ import {
   Plus,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { api, cache } from "./api";
 import { Button } from "./button";
@@ -108,6 +110,7 @@ function Column({
   ...actions
 }: Props &
   Actions & { status: Status; page: number; setPage: (n: number) => void }) {
+  const [collapsed, setCollapsed] = useState(false);
   const { setNodeRef, isOver } = useDroppable({ id: status });
   const { data, error, refetch } = useQuery({
     queryKey: ["issues", user, admin, "kanban", status, page],
@@ -135,53 +138,68 @@ function Column({
       data-status={status}
       ref={setNodeRef}
       className={
-        "min-w-0 rounded-2xl p-3 min-h-48 transition-colors " +
+        "min-w-0 rounded-2xl p-3 transition-colors " +
+        (collapsed ? "" : "min-h-48 ") +
         (isOver ? "bg-indigo-500/15 ring-2 ring-indigo-500" : "bg-slate-400/10")
       }
     >
-      <h2 className="flex items-center gap-2 font-bold mb-3 px-1">
+      <h2 className="flex items-center gap-2 font-bold px-1">
         <span className="size-2.5 rounded-full bg-[var(--tone)]" />
         {labels[status]}
         <span className="muted text-xs rounded-full bg-slate-400/15 px-2 py-0.5">
           {data?.total ?? "…"}
         </span>
+        <button
+          type="button"
+          className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-slate-400/20 focus-visible:ring-2 focus-visible:ring-indigo-500"
+          aria-label={labels[status] + (collapsed ? " 펼치기" : " 접기")}
+          aria-expanded={!collapsed}
+          aria-controls={"kanban-column-" + status}
+          onClick={() => setCollapsed((value) => !value)}
+        >
+          {collapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
+        </button>
       </h2>
-      <div className="grid gap-3 grid-cols-1">
-        {error ? (
-          <Button variant="ghost" onClick={() => refetch()}>
-            다시 불러오기
-          </Button>
-        ) : !data ? (
-          <p className="muted">불러오는 중…</p>
-        ) : data.items.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-400/40 py-10 text-center muted text-sm">
-            이곳으로 카드를 이동하세요
-          </p>
-        ) : (
-          data.items.map((row) => <Card key={row.id} row={row} {...actions} />)
+      <div id={"kanban-column-" + status} hidden={collapsed}>
+        <div className="mt-3 grid gap-3 grid-cols-1 max-h-[min(60dvh,32rem)] overflow-y-auto overscroll-contain p-0.5">
+          {error ? (
+            <Button variant="ghost" onClick={() => refetch()}>
+              다시 불러오기
+            </Button>
+          ) : !data ? (
+            <p className="muted">불러오는 중…</p>
+          ) : data.items.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-400/40 py-10 text-center muted text-sm">
+              이곳으로 카드를 이동하세요
+            </p>
+          ) : (
+            data.items.map((row) => (
+              <Card key={row.id} row={row} {...actions} />
+            ))
+          )}
+        </div>
+        {pages > 1 && (
+          <div className="flex items-center justify-center gap-1 mt-2">
+            <Button
+              variant="ghost"
+              disabled={page === 1 || actions.busy}
+              aria-label={labels[status] + " 이전"}
+              onClick={() => setPage(page - 1)}
+            >
+              <ChevronLeft />
+            </Button>
+            {page} / {pages}
+            <Button
+              variant="ghost"
+              disabled={page >= pages || actions.busy}
+              aria-label={labels[status] + " 다음"}
+              onClick={() => setPage(page + 1)}
+            >
+              <ChevronRight />
+            </Button>
+          </div>
         )}
       </div>
-      {pages > 1 && (
-        <div className="flex items-center justify-center gap-1 mt-2">
-          <Button
-            variant="ghost"
-            disabled={page === 1 || actions.busy}
-            aria-label={labels[status] + " 이전"}
-            onClick={() => setPage(page - 1)}
-          >
-            <ChevronLeft />
-          </Button>
-          {page} / {pages}
-          <Button
-            variant="ghost"
-            disabled={page >= pages || actions.busy}
-            aria-label={labels[status] + " 다음"}
-            onClick={() => setPage(page + 1)}
-          >
-            <ChevronRight />
-          </Button>
-        </div>
-      )}
     </section>
   );
 }
@@ -234,7 +252,7 @@ export function Kanban(props: Props) {
           if (active && target) move(active, target);
         }}
       >
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-3">
           {columns.map((status) => (
             <Column
               key={status}

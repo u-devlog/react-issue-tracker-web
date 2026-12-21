@@ -169,6 +169,16 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
   await page.mouse.move(end!.x + 60, end!.y + 80, { steps: 15 });
   await page.mouse.up();
   await expect(column("진행 중").getByText(title)).toBeVisible();
+  const progress = column("진행 중");
+  await progress.getByRole("button", { name: "진행 중 접기" }).click();
+  await expect(progress.getByText(title)).toBeHidden();
+  await expect(progress.getByRole("heading")).toContainText("1");
+  await expect(
+    progress.getByRole("button", { name: "진행 중 펼치기" }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await progress.getByRole("button", { name: "진행 중 펼치기" }).click();
+  await expect(progress.getByText(title)).toBeVisible();
+
   await page.getByLabel(title + " 상태").selectOption("DONE");
   await column("완료").getByText(title).click();
   await expect(dialog.locator('select[name="status"]')).toHaveValue("DONE");
