@@ -1,0 +1,262 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  pointerWithin,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  GripVertical,
+  UserRound,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { api, cache } from "./api";
+import { Button } from "./button";
+import { DueDate } from "./DueDate";
+import { Notifications } from "./Notifications";
+import type { Issue } from "./Board";
+
+const columns = ["OPEN", "IN_PROGRESS", "DONE"] as const;
+type Status = Issue["status"];
+const labels = { OPEN: "대기", IN_PROGRESS: "진행 중", DONE: "완료" };
+const priorities = { HIGH: "높음", MEDIUM: "보통", LOW: "낮음" };
+type Props = {
+  user: string;
+  admin: boolean;
+  today: number;
+  edit: (row: Issue | null) => void;
+};
+type Actions = Pick<Props, "today" | "edit"> & {
+  busy: boolean;
+  move: (row: Issue, status: Status) => void;
+};
+type Page = { items: Issue[]; total: number };
+const size = 10;
+
+function Card({ row, today, edit, move, busy }: Actions & { row: Issue }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: row.id,
+    data: { row },
+    disabled: busy,
+  });
+  return (
+    <article
+      ref={setNodeRef}
+      className={
+        "panel p-3 shadow-sm hover:shadow-md transition-shadow " +
+        (isDragging ? "opacity-30" : "")
+      }
+    >
+      <button
+        type="button"
+        disabled={busy}
+        className="block w-full text-left cursor-grab! active:cursor-grabbing! touch-manipulation"
+        {...attributes}
+        {...listeners}
+        onClick={() => edit(row)}
+      >
+        <span className="flex items-center justify-between">
+          <span className="tag" data-priority={row.priority}>
+            우선순위 {priorities[row.priority]}
+          </span>
+          <GripVertical className="muted touch-none" aria-hidden="true" />
+        </span>
+        <strong className="block mt-3 mb-2 wrap-anywhere">{row.title}</strong>
+        <DueDate
+          date={row.dueDate}
+          done={row.status === "DONE"}
+          today={today}
+        />
+      </button>
+      <div className="mt-3 flex items-center gap-1.5 border-t border-slate-400/20 pt-2">
+        <UserRound size={15} className="shrink-0 muted" />
+        <span className="truncate text-xs flex-1" title={row.assignee?.name}>
+          <span className="sr-only">업무담당자 </span>
+          {row.assignee?.name ?? (row.assigneeId ? "지정됨" : "미지정")}
+        </span>
+        <select
+          className="text-xs px-1! py-1! max-w-24"
+          disabled={busy}
+          aria-label={row.title + " 상태"}
+          value={row.status}
+          onChange={(e) => move(row, e.target.value as Status)}
+        >
+          {columns.map((s) => (
+            <option key={s} value={s}>
+              {labels[s]}
+            </option>
+          ))}
+        </select>
+      </div>
+    </article>
+  );
+}
+
+function Column({
+  status,
+  user,
+  admin,
+  page,
+  setPage,
+  ...actions
+}: Props &
+  Actions & { status: Status; page: number; setPage: (n: number) => void }) {
+  const { setNodeRef, isOver } = useDroppable({ id: status });
+  const { data, error, refetch } = useQuery({
+    queryKey: ["issues", user, admin, "kanban", status, page],
+    queryFn: async ({ signal }): Promise<Page> =>
+      (
+        await api.get("/issues", {
+          signal,
+          params: {
+            status,
+            page,
+            pageSize: size,
+            sortBy: "updatedAt",
+            sortOrder: "desc",
+          },
+        })
+      ).data.data,
+  });
+  const pages = Math.max(1, Math.ceil((data?.total ?? 0) / size));
+  useEffect(() => {
+    if (data && page > pages) setPage(pages);
+  }, [data, page, pages, setPage]);
+  return (
+    <section
+      aria-label={labels[status]}
+      data-status={status}
+      ref={setNodeRef}
+      className={
+        "min-w-0 rounded-2xl p-3 min-h-48 transition-colors " +
+        (isOver ? "bg-indigo-500/15 ring-2 ring-indigo-500" : "bg-slate-400/10")
+      }
+    >
+      <h2 className="flex items-center gap-2 font-bold mb-3 px-1">
+        <span className="size-2.5 rounded-full bg-[var(--tone)]" />
+        {labels[status]}
+        <span className="muted text-xs rounded-full bg-slate-400/15 px-2 py-0.5">
+          {data?.total ?? "…"}
+        </span>
+      </h2>
+      <div className="grid gap-3 grid-cols-1">
+        {error ? (
+          <Button variant="ghost" onClick={() => refetch()}>
+            다시 불러오기
+          </Button>
+        ) : !data ? (
+          <p className="muted">불러오는 중…</p>
+        ) : data.items.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-slate-400/40 py-10 text-center muted text-sm">
+            이곳으로 카드를 이동하세요
+          </p>
+        ) : (
+          data.items.map((row) => <Card key={row.id} row={row} {...actions} />)
+        )}
+      </div>
+      {pages > 1 && (
+        <div className="flex items-center justify-center gap-1 mt-2">
+          <Button
+            variant="ghost"
+            disabled={page === 1 || actions.busy}
+            aria-label={labels[status] + " 이전"}
+            onClick={() => setPage(page - 1)}
+          >
+            <ChevronLeft />
+          </Button>
+          {page} / {pages}
+          <Button
+            variant="ghost"
+            disabled={page >= pages || actions.busy}
+            aria-label={labels[status] + " 다음"}
+            onClick={() => setPage(page + 1)}
+          >
+            <ChevronRight />
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function Kanban(props: Props) {
+  const [pages, setPages] = useState({ OPEN: 1, IN_PROGRESS: 1, DONE: 1 });
+  const [active, setActive] = useState<Issue | null>(null);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+  );
+  const update = useMutation({
+    mutationFn: ({ row, status }: { row: Issue; status: Status }) =>
+      api.patch("/issues/" + row.id + "/status", { status }),
+    onSuccess: (_, { status }) =>
+      setPages((prev) => ({ ...prev, [status]: 1 })),
+    onSettled: () => cache.invalidateQueries({ queryKey: ["issues"] }),
+  });
+  function move(row: Issue, status: Status) {
+    if (row.status !== status && !update.isPending)
+      update.mutate({ row, status });
+  }
+  return (
+    <>
+      <header className="flex flex-wrap gap-3 justify-between items-center mb-4">
+        <h1>칸반 보드</h1>
+        <div className="flex gap-2">
+          <Notifications user={props.user} openIssue={props.edit} />
+          <Button onClick={() => props.edit(null)}>
+            <Plus />새 이슈
+          </Button>
+        </div>
+      </header>
+      <p className="muted text-sm mb-4" role="status">
+        {update.isPending
+          ? "상태 변경 중…"
+          : update.isError
+            ? "상태를 변경하지 못했습니다. 권한과 연결을 확인해 주세요."
+            : update.isSuccess
+              ? labels[update.variables.status] + " 상태로 변경했습니다."
+              : "카드를 다른 열로 끌거나 카드의 상태를 선택하세요."}
+      </p>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={pointerWithin}
+        onDragStart={(e) => setActive(e.active.data.current?.row)}
+        onDragCancel={() => setActive(null)}
+        onDragEnd={({ over }) => {
+          setActive(null);
+          const target = columns.find((s) => s === over?.id);
+          if (active && target) move(active, target);
+        }}
+      >
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          {columns.map((status) => (
+            <Column
+              key={status}
+              {...props}
+              status={status}
+              busy={update.isPending}
+              move={move}
+              page={pages[status]}
+              setPage={(page) =>
+                setPages((prev) => ({ ...prev, [status]: page }))
+              }
+            />
+          ))}
+        </div>
+        <DragOverlay dropAnimation={null}>
+          {active && (
+            <div className="panel shadow-xl ring-2 ring-indigo-500 p-4 font-semibold wrap-anywhere">
+              {active.title}
+            </div>
+          )}
+        </DragOverlay>
+      </DndContext>
+    </>
+  );
+}
