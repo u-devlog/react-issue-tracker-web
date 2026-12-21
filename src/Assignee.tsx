@@ -39,12 +39,12 @@ export function Assignee({
       />
       <div className="flex items-center gap-2 mb-2">
         <UserRound size={16} />
-        <b>담당자</b>
+        <b className="shrink-0">업무담당자</b>
         <span className="truncate">
           {person
             ? person.name + " (" + person.email + ")"
             : person === undefined && id
-              ? "기존 담당자"
+              ? "기존 업무담당자"
               : "미지정"}
         </span>
         {(person || (person === undefined && id)) && (
@@ -61,7 +61,7 @@ export function Assignee({
         <Search size={16} className="absolute top-3 left-3 muted" />
         <input
           className="w-full pl-10!"
-          aria-label="담당자 검색"
+          aria-label="업무담당자 검색"
           placeholder="이름 또는 전체 이메일 입력"
           maxLength={254}
           value={keyword}

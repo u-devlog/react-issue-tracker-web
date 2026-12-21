@@ -20,10 +20,17 @@ export function Roles({ user }: { user: string }) {
         const id = String(data.get("id")).trim().toLowerCase();
         const role = String(data.get("role"));
         if (id === user) {
-          alert("본인의 역할은 변경할 수 없습니다.");
+          alert("본인의 권한은 변경할 수 없습니다.");
           return;
         }
-        if (confirm(id + " 사용자의 역할을 " + role + "로 변경할까요?"))
+        if (
+          confirm(
+            id +
+              " 사용자의 권한을 " +
+              (role === "ADMIN" ? "관리자" : "일반 사용자") +
+              "로 변경할까요?",
+          )
+        )
           change.mutate({ id, role });
       }}
     >
@@ -39,19 +46,19 @@ export function Roles({ user }: { user: string }) {
           />
         </label>
         <label>
-          새 역할
+          새 권한
           <select name="role">
             <option value="USER">일반 사용자</option>
             <option value="ADMIN">관리자</option>
           </select>
         </label>
         <p className="muted mb-4">
-          관리자는 모든 이슈를 관리하고 다른 사용자의 역할을 변경할 수 있습니다.
+          관리자는 모든 이슈를 관리하고 다른 사용자의 권한을 변경할 수 있습니다.
         </p>
-        <Button>역할 변경</Button>
+        <Button>권한 변경</Button>
         {change.isSuccess && (
           <p className="mt-3" role="status">
-            역할을 변경했습니다. 다음 요청부터 적용됩니다.
+            권한을 변경했습니다. 다음 요청부터 적용됩니다.
           </p>
         )}
         {error && (
@@ -59,7 +66,7 @@ export function Roles({ user }: { user: string }) {
             {status === 404
               ? "사용자를 찾을 수 없습니다."
               : status === 400
-                ? "사용자 ID와 역할을 확인하세요."
+                ? "사용자 ID와 권한을 확인하세요."
                 : message(error)}
           </p>
         )}

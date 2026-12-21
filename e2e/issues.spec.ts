@@ -66,6 +66,11 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
           ...req.postDataJSON(),
           id: "issue",
           createdBy: "user",
+          requester: {
+            id: "user",
+            name: "테스터",
+            email: "demo@example.invalid",
+          },
           updatedAt: "2026-12-16T00:00:00Z",
         };
         items.push(row);
@@ -103,6 +108,8 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
   await expect(
     page.getByRole("button", { name: /로그인 화면 개선/ }),
   ).toBeVisible();
+  await expect(page.locator(".issue")).toContainText("업무요청자 · 테스터");
+  await expect(page.locator(".issue")).toContainText("업무담당자 · 미지정");
   expect(items).toHaveLength(1);
   await page.getByLabel("알림, 읽지 않음 1개").click();
   await page.getByText("업무에 댓글이 작성되었습니다.").click();

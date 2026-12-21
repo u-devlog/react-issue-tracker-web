@@ -37,6 +37,7 @@ const icons = { TASK: SquareCheck, FEATURE: Lightbulb, BUG: Bug };
 export type Issue = {
   id: string;
   createdBy: string;
+  requester?: Person | null;
   title: string;
   description: string | null;
   assigneeId: string | null;
@@ -53,6 +54,16 @@ const options = (labels: Record<string, string>) =>
       {label}
     </option>
   ));
+
+function personLabel(
+  person: Person | null | undefined,
+  id: string | null,
+  user: string,
+) {
+  if (!id) return "미지정";
+  if (!person) return id === user ? "나" : "정보 없음";
+  return person.name + " (" + person.email + ")" + (id === user ? " · 나" : "");
+}
 
 function Editor({
   row,
@@ -86,7 +97,10 @@ function Editor({
   const PriorityIcon = { HIGH: ArrowUp, MEDIUM: Minus, LOW: ArrowDown }[
     priority
   ];
-  const canEdit = !!row && (admin || user === row.createdBy);
+  const isRequester = row?.createdBy === user;
+  const isAssignee = row?.assigneeId === user;
+  const canEdit = !!row && (admin || isRequester);
+  const statusOnly = !trash && isAssignee && !canEdit;
   const readonly = !!row && (!canEdit || trash);
   const [nextStatus, chooseStatus] = useState(status);
   const updateStatus = useMutation({
@@ -145,6 +159,25 @@ function Editor({
             우선순위 {priorities[priority]}
           </span>
         </div>
+        {row && (
+          <div className="flex flex-wrap gap-2 mt-2 text-xs font-semibold">
+            {admin && (
+              <span className="rounded-md px-2 py-1 bg-indigo-500/15">
+                관리자
+              </span>
+            )}
+            {isRequester && (
+              <span className="rounded-md px-2 py-1 bg-indigo-500/15">
+                업무요청자 · 나
+              </span>
+            )}
+            {isAssignee && (
+              <span className="rounded-md px-2 py-1 bg-teal-500/15">
+                업무담당자 · 나
+              </span>
+            )}
+          </div>
+        )}
         <DueDate date={dueDate} today={today} done={status === "DONE"} />
       </header>
       {readonly && row && !history && (
@@ -157,16 +190,11 @@ function Editor({
             {row.description || "설명이 없습니다."}
           </p>
           <p className="border-t border-slate-400/25 pt-4 break-all">
-            <b>담당자</b>{" "}
-            {row.assignee
-              ? row.assignee.name + " (" + row.assignee.email + ")"
-              : row.assigneeId === user
-                ? "나"
-                : row.assigneeId
-                  ? "지정됨"
-                  : "미지정"}
+            <b>업무요청자</b> {personLabel(row.requester, row.createdBy, user)}
+            <br />
+            <b>업무담당자</b> {personLabel(row.assignee, row.assigneeId, user)}
           </p>
-          {!trash && row.assigneeId === user && (
+          {statusOnly && (
             <>
               <div className="flex gap-2 mt-4 items-center">
                 <select
@@ -284,7 +312,13 @@ function Editor({
             )}
           </div>
           {!readonly && (
-            <Assignee initial={row?.assignee} id={row?.assigneeId} />
+            <>
+              <p className="mb-3 break-all">
+                <b>업무요청자</b>{" "}
+                {row ? personLabel(row.requester, row.createdBy, user) : "나"}
+              </p>
+              <Assignee initial={row?.assignee} id={row?.assigneeId} />
+            </>
           )}
           {!readonly && (
             <div className="flex justify-between flex-row-reverse">
@@ -471,13 +505,16 @@ export function Board({
                     />
                     <span className="flex-1 min-w-0">
                       <b className="block truncate">{row.title}</b>
-                      <small className="block muted truncate mt-1">
-                        {row.assignee
-                          ? row.assignee.name + " (" + row.assignee.email + ")"
-                          : row.assigneeId
-                            ? "지정됨"
-                            : "미지정"}
-                      </small>
+                      <span className="flex flex-col xl:flex-row xl:flex-wrap gap-x-4 mt-1 muted text-xs">
+                        <span className="truncate">
+                          업무요청자 ·{" "}
+                          {personLabel(row.requester, row.createdBy, user)}
+                        </span>
+                        <span className="truncate">
+                          업무담당자 ·{" "}
+                          {personLabel(row.assignee, row.assigneeId, user)}
+                        </span>
+                      </span>
                       <DueDate
                         date={row.dueDate}
                         today={today}
