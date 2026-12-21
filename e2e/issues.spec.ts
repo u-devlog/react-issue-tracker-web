@@ -62,6 +62,8 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
         completionRate: 0,
         overdue: { ...page, total: 1, items },
         upcoming: page,
+        myToday: page,
+        myOverdue: { ...page, total: 1, items },
       });
     }
     if (path === "/api/v1/issues") {
@@ -148,6 +150,17 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
     await page.getByRole("button", { name: "대시보드" }).click();
   }
   await expect(page.getByRole("img", { name: "완료율 0%" })).toBeVisible();
+  const todayTasks = page.getByRole("region", {
+    name: "오늘 할 일",
+    exact: true,
+  });
+  await expect(todayTasks).toContainText("1건");
+  await expect(
+    todayTasks.getByRole("region", { name: "오늘 마감", exact: true }),
+  ).toContainText("0건");
+  await todayTasks.getByText("로그인 화면 개선").click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("닫기").click();
   await page
     .getByRole("region", { name: "기한 초과" })
     .getByText("로그인 화면 개선")
