@@ -4,7 +4,11 @@ export const cache = new QueryClient({
   defaultOptions: { queries: { retry: false } },
 });
 export const api = axios.create({ baseURL: "/api/v1", timeout: 15000 });
-type Tokens = { accessToken: string; refreshToken: string };
+type Tokens = {
+  accessToken: string;
+  refreshToken: string;
+  expiresAtUtc?: string;
+};
 let tokens: Tokens | null = JSON.parse(
   sessionStorage.getItem("session") || "null",
 );
@@ -34,6 +38,42 @@ function clear() {
   window.dispatchEvent(new Event("signed-out"));
 }
 let refreshing: Promise<void> | undefined;
+
+function refreshAccessToken(): Promise<void> {
+  if (refreshing) return refreshing;
+  const current = tokens;
+  if (!current) return Promise.reject(new Error("Session expired."));
+  refreshing = api
+    .post("/auth/refresh", { refreshToken: current.refreshToken })
+    .then((r) => {
+      if (tokens === current) save(r.data.data);
+    })
+    .catch((error) => {
+      if (
+        tokens === current &&
+        axios.isAxiosError(error) &&
+        [400, 401, 403].includes(error.response?.status ?? 0)
+      )
+        clear();
+      throw error;
+    })
+    .finally(() => {
+      refreshing = undefined;
+    });
+  return refreshing;
+}
+
+export async function realtimeAccessToken(): Promise<string> {
+  if (refreshing) await refreshing;
+  if (!tokens) throw new Error("Session expired.");
+  if (
+    tokens.expiresAtUtc &&
+    Date.parse(tokens.expiresAtUtc) <= Date.now() + 30000
+  )
+    await refreshAccessToken();
+  if (!tokens) throw new Error("Session expired.");
+  return tokens.accessToken;
+}
 export async function logout() {
   await refreshing?.catch(() => {});
   const refreshToken = tokens?.refreshToken;
@@ -60,18 +100,9 @@ api.interceptors.response.use(
     config.retried = true;
     // Requests that failed together share one refresh token rotation.
     if (config.headers.Authorization === "Bearer " + tokens.accessToken) {
-      refreshing ??= api
-        .post("/auth/refresh", { refreshToken: tokens.refreshToken })
-        .then((r) => save(r.data.data))
-        .catch((e) => {
-          clear();
-          throw e;
-        })
-        .finally(() => {
-          refreshing = undefined;
-        });
-      await refreshing;
+      await refreshAccessToken();
     }
+    if (!tokens) throw error;
     return api.request(config);
   },
 );

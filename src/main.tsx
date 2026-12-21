@@ -8,6 +8,7 @@ import {
 import { Layers, ArrowRight, Moon, Sun } from "lucide-react";
 import { api, cache, login, message, signedIn } from "./api";
 import { Button } from "./button";
+import { useNotificationConnection } from "./notificationConnection";
 import { Board, type Issue } from "./Board";
 import { Sidebar, type View } from "./Sidebar";
 import "./style.css";
@@ -122,6 +123,7 @@ function App() {
         role: "ADMIN" | "USER";
       },
   });
+  useNotificationConnection(active ? me.data?.id : undefined);
   const theme = (
     <Button
       variant="ghost"
