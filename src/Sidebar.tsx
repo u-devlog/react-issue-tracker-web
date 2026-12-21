@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  LayoutDashboard,
   ListTodo,
   UserRoundCheck,
   Trash2,
@@ -19,6 +20,7 @@ import {
 import { logout } from "./api";
 
 const menus = {
+  대시보드: LayoutDashboard,
   "전체 이슈": ListTodo,
   "내 담당 이슈": UserRoundCheck,
   휴지통: Trash2,
