@@ -23,6 +23,7 @@ import {
 import { api, cache, message } from "./api";
 import { Button } from "./button";
 
+import { Dashboard } from "./Dashboard";
 import { Notifications } from "./Notifications";
 import { DueDate, useToday } from "./DueDate";
 import { Comments } from "./Comments";
@@ -345,7 +346,7 @@ export function Board({
   });
   const { page, pageSize, status, priority, keyword } = params;
   const list = useQuery({
-    enabled: !roles,
+    enabled: !roles && view !== "대시보드",
     queryKey: ["issues", user, admin, view, params],
     queryFn: async ({ signal }) =>
       (
@@ -372,7 +373,9 @@ export function Board({
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize));
   return (
     <main className="min-w-0 flex-1 px-5 py-8 md:p-12 max-w-6xl mx-auto">
-      {roles && admin ? (
+      {view === "대시보드" ? (
+        <Dashboard user={user} admin={admin} today={today} openIssue={edit} />
+      ) : roles && admin ? (
         <>
           <h1 className="mb-6">권한 관리</h1>
           <Roles user={user} />
@@ -518,21 +521,21 @@ export function Board({
               <ChevronRight />
             </Button>
           </footer>
-          {editing !== undefined && (
-            <Editor
-              admin={admin}
-              trash={trash}
-              user={user}
-              row={editing}
-              close={() => edit(undefined)}
-              saved={() => {
-                edit(undefined);
-                set({ ...params, page: 1 });
-                cache.invalidateQueries({ queryKey: ["issues"] });
-              }}
-            />
-          )}
         </>
+      )}
+      {editing !== undefined && (
+        <Editor
+          admin={admin}
+          trash={trash}
+          user={user}
+          row={editing}
+          close={() => edit(undefined)}
+          saved={() => {
+            edit(undefined);
+            set({ ...params, page: 1 });
+            cache.invalidateQueries({ queryKey: ["issues"] });
+          }}
+        />
       )}
     </main>
   );
