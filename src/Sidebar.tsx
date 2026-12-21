@@ -74,7 +74,7 @@ export function Sidebar({ me, view, navigate, dark, toggle }: Props) {
               size={32}
               className="bg-indigo-600 text-white rounded-lg p-1.5"
             />
-            Issue Tracker
+            업무관리시스템
           </strong>
         )}
         <button
@@ -199,7 +199,7 @@ export function Sidebar({ me, view, navigate, dark, toggle }: Props) {
         >
           <Menu />
         </button>
-        <strong>Issue Tracker</strong>
+        <strong>업무관리시스템</strong>
       </header>
       <dialog ref={mobile} className="drawer" onClose={() => setOpen(false)}>
         {open && contents}
