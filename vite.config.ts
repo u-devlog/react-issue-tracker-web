@@ -6,7 +6,11 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwind()],
   server: {
     proxy: {
-      "/api": loadEnv(mode, ".", "API_URL").API_URL || "http://127.0.0.1:5080",
+      "/api": {
+        target:
+          loadEnv(mode, ".", "API_URL").API_URL || "http://127.0.0.1:5080",
+        ws: true,
+      },
     },
   },
 }));

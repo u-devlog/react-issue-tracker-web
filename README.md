@@ -38,7 +38,7 @@
 
 - JWT 인증과 Refresh Token 자동 갱신, 회원가입·로그인·로그아웃
 - 대시보드의 오늘 할 일과 개인 일일 체크리스트, 날짜 이동 및 완료율 표시
-- 업무 배정·상태 변경·댓글 알림, 읽음 처리 및 이슈 상세 이동
+- 업무 배정·상태 변경·댓글 SignalR 실시간 알림, 읽음 처리 및 이슈 상세 이동 (연결 실패 시 30초 조회)
 - TanStack Query로 목록·대시보드 데이터 캐싱 및 변경 후 재조회
 - 담당 이슈의 상태 변경과 댓글 작성, 내 댓글 수정·삭제, 관리자의 댓글 삭제
 - 칸반 보드에서 카드를 다른 열로 끌거나 상태 메뉴로 이동합니다. 카드를 누르면 상세 화면이 열리며 각 열은 최근 수정순입니다.
@@ -80,7 +80,7 @@ http://127.0.0.1:5174 에서 접속합니다. Docker에서는 Nginx가 API 요�
 
 ## 기술 스택
 
-React, TypeScript, Vite, Tailwind CSS, TanStack Query, Axios, Lucide React
+React, TypeScript, Vite, Tailwind CSS, TanStack Query, Axios, Lucide React, SignalR
 
 ~~~sh
 npm run build
