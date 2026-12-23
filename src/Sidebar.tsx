@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ListChecks,
   LayoutDashboard,
+  ChartNoAxesCombined,
   ListTodo,
   UserRoundCheck,
   Trash2,
@@ -26,6 +27,7 @@ import { logout } from "./api";
 
 const menus = {
   대시보드: LayoutDashboard,
+  "업무 리포트": ChartNoAxesCombined,
   "오늘 체크리스트": ListChecks,
   "칸반 보드": Columns3,
   "업무 캘린더": CalendarDays,

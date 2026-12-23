@@ -21,6 +21,7 @@ import { Checklist } from "./Checklist";
 import { WorkCalendar } from "./WorkCalendar";
 import { Kanban } from "./Kanban";
 import { Dashboard } from "./Dashboard";
+import { WorkReport } from "./WorkReport";
 import { Notifications } from "./Notifications";
 import { DueDate, useToday } from "./DueDate";
 import { Attachments } from "./Attachments";
@@ -603,6 +604,7 @@ export function Board({
     enabled:
       !roles &&
       view !== "대시보드" &&
+      view !== "업무 리포트" &&
       view !== "칸반 보드" &&
       view !== "오늘 체크리스트" &&
       view !== "업무 캘린더" &&
@@ -635,7 +637,9 @@ export function Board({
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize));
   return (
     <main className="min-w-0 flex-1 px-5 py-8 md:p-12 max-w-6xl mx-auto">
-      {view === "반복 업무" ? (
+      {view === "업무 리포트" ? (
+        <WorkReport user={user} admin={admin} today={today} openIssue={edit} />
+      ) : view === "반복 업무" ? (
         <RecurringTasks
           user={user}
           admin={admin}
