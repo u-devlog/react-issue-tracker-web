@@ -16,6 +16,7 @@ import { api, cache, message } from "./api";
 import { Button } from "./button";
 
 import { Checklist } from "./Checklist";
+import { WorkCalendar } from "./WorkCalendar";
 import { Kanban } from "./Kanban";
 import { Dashboard } from "./Dashboard";
 import { Notifications } from "./Notifications";
@@ -578,7 +579,8 @@ export function Board({
       !roles &&
       view !== "대시보드" &&
       view !== "칸반 보드" &&
-      view !== "오늘 체크리스트",
+      view !== "오늘 체크리스트" &&
+      view !== "업무 캘린더",
     queryKey: ["issues", user, admin, view, params],
     queryFn: async ({ signal }) =>
       (
@@ -605,7 +607,9 @@ export function Board({
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize));
   return (
     <main className="min-w-0 flex-1 px-5 py-8 md:p-12 max-w-6xl mx-auto">
-      {view === "오늘 체크리스트" ? (
+      {view === "업무 캘린더" ? (
+        <WorkCalendar user={user} admin={admin} today={today} edit={edit} />
+      ) : view === "오늘 체크리스트" ? (
         <Checklist user={user} today={today} openIssue={edit} />
       ) : view === "칸반 보드" ? (
         <Kanban user={user} admin={admin} today={today} edit={edit} />

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Columns3,
+  CalendarDays,
   ListChecks,
   LayoutDashboard,
   ListTodo,
@@ -25,6 +26,7 @@ const menus = {
   대시보드: LayoutDashboard,
   "오늘 체크리스트": ListChecks,
   "칸반 보드": Columns3,
+  "업무 캘린더": CalendarDays,
   "전체 이슈": ListTodo,
   "내 담당 이슈": UserRoundCheck,
   휴지통: Trash2,
