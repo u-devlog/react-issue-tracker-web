@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { api, message } from "./api";
 import { Button } from "./button";
+import { ExcelDownload } from "./ExcelDownload";
 import { Notifications } from "./Notifications";
 import { ProjectPicker } from "./Projects";
 import { statuses } from "./issueStatus";
@@ -147,6 +148,12 @@ export function WorkReport({
   const [assigneeId, setAssigneeId] = useState("");
   const valid =
     !!from && !!to && from <= to && from > "0001-01-01" && to < "9999-12-31";
+  const filters = {
+    from,
+    to,
+    projectId: projectId || undefined,
+    assigneeId: assigneeId || undefined,
+  };
   const report = useQuery({
     enabled: valid,
     queryKey: [
@@ -163,12 +170,7 @@ export function WorkReport({
       (
         await api.get("/issues/report", {
           signal,
-          params: {
-            from,
-            to,
-            projectId: projectId || undefined,
-            assigneeId: assigneeId || undefined,
-          },
+          params: filters,
         })
       ).data.data,
   });
@@ -212,7 +214,13 @@ export function WorkReport({
             등록일 기준 · 현재 업무 상태 · 한국 시간(KST)
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <ExcelDownload
+            path="/issues/report/export"
+            params={filters}
+            fileName={"work-report-" + from + "-" + to + ".xlsx"}
+            disabled={!valid}
+          />
           <Button
             variant="ghost"
             aria-label="리포트 새로고침"
