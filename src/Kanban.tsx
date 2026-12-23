@@ -22,6 +22,7 @@ import {
 import { api, cache } from "./api";
 import { Button } from "./button";
 import { DueDate } from "./DueDate";
+import { ProjectPicker } from "./Projects";
 import { Notifications } from "./Notifications";
 import type { Issue } from "./Board";
 import { statuses as labels, statusMoves } from "./issueStatus";
@@ -81,6 +82,9 @@ function Card({
           <GripVertical className="muted touch-none" aria-hidden="true" />
         </span>
         <strong className="block mt-3 mb-2 wrap-anywhere">{row.title}</strong>
+        {row.projectName && (
+          <small className="muted block truncate">{row.projectName}</small>
+        )}
         <DueDate
           date={row.dueDate}
           done={row.status === "DONE"}
@@ -116,14 +120,20 @@ function Column({
   user,
   admin,
   page,
+  projectId,
   setPage,
   ...actions
 }: Props &
-  Actions & { status: Status; page: number; setPage: (n: number) => void }) {
+  Actions & {
+    status: Status;
+    page: number;
+    projectId: string;
+    setPage: (n: number) => void;
+  }) {
   const [collapsed, setCollapsed] = useState(false);
   const { setNodeRef, isOver } = useDroppable({ id: status });
   const { data, error, refetch } = useQuery({
-    queryKey: ["issues", user, admin, "kanban", status, page],
+    queryKey: ["issues", user, admin, "kanban", status, page, projectId],
     queryFn: async ({ signal }): Promise<Page> =>
       (
         await api.get("/issues", {
@@ -132,6 +142,7 @@ function Column({
             status,
             page,
             pageSize: size,
+            projectId: projectId || undefined,
             sortBy: "updatedAt",
             sortOrder: "desc",
           },
@@ -227,6 +238,7 @@ export function Kanban(props: Props) {
     IN_REVIEW: 1,
     DONE: 1,
   });
+  const [projectId, setProjectId] = useState("");
   const [moveError, setMoveError] = useState("");
   const [active, setActive] = useState<Issue | null>(null);
   const sensors = useSensors(
@@ -276,6 +288,18 @@ export function Kanban(props: Props) {
           </Button>
         </div>
       </header>
+      <div className="mb-3">
+        <ProjectPicker
+          filter
+          user={props.user}
+          admin={props.admin}
+          value={projectId}
+          onChange={(value) => {
+            setProjectId(value);
+            setPages({ OPEN: 1, IN_PROGRESS: 1, IN_REVIEW: 1, DONE: 1 });
+          }}
+        />
+      </div>
       <p className="muted text-sm mb-4" role="status">
         {moveError ||
           (update.isPending
@@ -306,6 +330,7 @@ export function Kanban(props: Props) {
               busy={update.isPending}
               move={move}
               page={pages[status]}
+              projectId={projectId}
               setPage={(page) =>
                 setPages((prev) => ({ ...prev, [status]: page }))
               }

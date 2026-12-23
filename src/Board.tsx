@@ -15,6 +15,7 @@ import {
 import { api, cache, message } from "./api";
 import { Button } from "./button";
 
+import { Projects, ProjectPicker } from "./Projects";
 import { Checklist } from "./Checklist";
 import { WorkCalendar } from "./WorkCalendar";
 import { Kanban } from "./Kanban";
@@ -43,6 +44,8 @@ export type Issue = {
   priority: keyof typeof priorities;
   dueDate: string | null;
   reviewReason?: string | null;
+  projectId?: string | null;
+  projectName?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -106,6 +109,7 @@ function Editor({
     row?.priority ?? "MEDIUM",
   );
   const [assignee, setAssignee] = useState(row?.assignee);
+  const [projectId, setProjectId] = useState(row?.projectId ?? "");
   const isRequester = row?.createdBy === user;
   const isAssignee = row?.assigneeId === user;
   const canEdit = !!row && (admin || isRequester);
@@ -155,6 +159,7 @@ function Editor({
       const body = {
         ...Object.fromEntries(data!),
         dueDate: dueDate || null,
+        projectId: projectId || null,
         assigneeId: data!.get("assigneeId")?.toString().trim() || null,
       };
       return row
@@ -293,6 +298,8 @@ function Editor({
                 ) : (
                   <span className="muted">마감일 미지정</span>
                 )}
+                <b>프로젝트</b>
+                <p className="wrap-anywhere">{row.projectName ?? "미지정"}</p>
                 <b>업무요청자</b>
                 <p className="wrap-anywhere">
                   {personLabel(row.requester, row.createdBy, user)}
@@ -347,6 +354,16 @@ function Editor({
                     <select name="type" defaultValue={row?.type}>
                       {options(types)}
                     </select>
+                  </label>
+                  <label>
+                    프로젝트
+                    <ProjectPicker
+                      user={user}
+                      admin={admin}
+                      value={projectId}
+                      onChange={setProjectId}
+                      currentName={row?.projectName}
+                    />
                   </label>
                   <div className="mb-3">
                     <div className="flex justify-between items-center">
@@ -551,6 +568,8 @@ export function Board({
   admin,
   view,
   initialStatus,
+  initialProject,
+  openProject,
   openList,
   openChecklist,
 }: {
@@ -558,6 +577,8 @@ export function Board({
   admin: boolean;
   view: View;
   initialStatus: Issue["status"] | "";
+  initialProject: string;
+  openProject: (id: string) => void;
   openList: (status: Issue["status"] | "") => void;
   openChecklist: () => void;
 }) {
@@ -572,6 +593,7 @@ export function Board({
     priority: "",
     keyword: "",
     dueOrder: "",
+    projectId: initialProject,
   });
   const { page, pageSize, status, priority, keyword } = params;
   const list = useQuery({
@@ -580,7 +602,8 @@ export function Board({
       view !== "대시보드" &&
       view !== "칸반 보드" &&
       view !== "오늘 체크리스트" &&
-      view !== "업무 캘린더",
+      view !== "업무 캘린더" &&
+      view !== "프로젝트 관리",
     queryKey: ["issues", user, admin, view, params],
     queryFn: async ({ signal }) =>
       (
@@ -591,6 +614,7 @@ export function Board({
             pageSize,
             deletedOnly: trash || undefined,
             assignedToMe: view === "내 담당 이슈" || undefined,
+            projectId: params.projectId || undefined,
             sortBy: params.dueOrder
               ? "dueDate"
               : trash
@@ -607,7 +631,14 @@ export function Board({
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize));
   return (
     <main className="min-w-0 flex-1 px-5 py-8 md:p-12 max-w-6xl mx-auto">
-      {view === "업무 캘린더" ? (
+      {view === "프로젝트 관리" ? (
+        <Projects
+          user={user}
+          admin={admin}
+          openProject={openProject}
+          openIssue={edit}
+        />
+      ) : view === "업무 캘린더" ? (
         <WorkCalendar user={user} admin={admin} today={today} edit={edit} />
       ) : view === "오늘 체크리스트" ? (
         <Checklist user={user} today={today} openIssue={edit} />
@@ -674,6 +705,13 @@ export function Board({
               <option value="">모든 우선순위</option>
               {options(priorities)}
             </select>
+            <ProjectPicker
+              filter
+              user={user}
+              admin={admin}
+              value={params.projectId}
+              onChange={(projectId) => set({ ...params, page: 1, projectId })}
+            />
             <select
               aria-label="정렬"
               value={params.dueOrder}
@@ -718,6 +756,11 @@ export function Board({
                     />
                     <span className="flex-1 min-w-0">
                       <b className="block truncate">{row.title}</b>
+                      {row.projectName && (
+                        <small className="muted block truncate">
+                          {row.projectName}
+                        </small>
+                      )}
                       <span className="flex flex-col xl:flex-row xl:flex-wrap gap-x-4 mt-1 muted text-xs">
                         <span className="truncate">
                           업무요청자 ·{" "}

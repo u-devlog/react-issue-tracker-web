@@ -23,6 +23,7 @@ test("날짜별 할 일을 추가하고 완료·수정·삭제한다", async ({ 
         email: "demo@example.invalid",
         role: "USER",
       });
+    if (path === "/api/v1/projects") return ok([]);
     if (path === "/api/v1/issues") return ok({ items: [], total: 0 });
     if (path === "/api/v1/notifications")
       return ok({ items: [], unreadCount: 0, hasMore: false });

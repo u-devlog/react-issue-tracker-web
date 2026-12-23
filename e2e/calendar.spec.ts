@@ -50,6 +50,7 @@ test("업무 캘린더에서 월·날짜를 이동하고 이슈 상세를 연다
         email: "demo@example.invalid",
         role: "USER",
       });
+    if (path === "/api/v1/projects") return ok([]);
     if (path === "/api/v1/issues") return ok({ total: 0, items: [] });
     if (path === "/api/v1/notifications")
       return ok({ items: [], unreadCount: 0, hasMore: false });

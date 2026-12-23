@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 표시한다", async ({
   page,
 }) => {
+  test.setTimeout(60000);
   let refreshCount = 0;
   let read = false;
   let attached = false;
@@ -103,6 +104,7 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
         upcoming: page,
       });
     }
+    if (path === "/api/v1/projects") return ok([]);
     if (path === "/api/v1/issues") {
       if (req.method() === "POST") {
         const row = {

@@ -21,6 +21,7 @@ const fields = {
   assigneeId: "업무담당자",
   dueDate: "마감일",
   reviewReason: "반려 사유",
+  projectId: "프로젝트 ID",
 };
 type Snapshot = Record<keyof typeof fields, string | null>;
 type Event = {
