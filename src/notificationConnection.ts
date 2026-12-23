@@ -23,6 +23,14 @@ export function useNotificationConnection(user: string | undefined) {
       if (!disposed)
         void cache.invalidateQueries({ queryKey: ["notifications", user] });
     };
+    const refreshIssues = () => {
+      if (!disposed)
+        void cache.invalidateQueries({ queryKey: ["issues", user] });
+    };
+    const refreshAll = () => {
+      refresh();
+      refreshIssues();
+    };
     function schedule() {
       if (disposed || retry !== undefined) return;
       retry = window.setTimeout(() => {
@@ -35,20 +43,22 @@ export function useNotificationConnection(user: string | undefined) {
         return;
       try {
         await connection.start();
-        refresh();
+        refreshAll();
       } catch {
         schedule();
       }
     }
 
     connection.on("NotificationsChanged", refresh);
-    connection.onreconnected(refresh);
+    connection.on("IssuesChanged", refreshIssues);
+    connection.onreconnected(refreshAll);
     connection.onclose(schedule);
     void start();
     return () => {
       disposed = true;
       if (retry !== undefined) window.clearTimeout(retry);
       connection.off("NotificationsChanged", refresh);
+      connection.off("IssuesChanged", refreshIssues);
       void connection.stop().catch(() => {});
     };
   }, [user]);

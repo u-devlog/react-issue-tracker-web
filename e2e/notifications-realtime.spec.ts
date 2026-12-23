@@ -2,6 +2,7 @@ import { test, expect, type WebSocketRoute } from "@playwright/test";
 
 test("실시간 알림 수신과 재연결 시 최신 알림을 조회한다", async ({ page }) => {
   let unread = 0;
+  let issueFetches = 0;
   let refreshes = 0;
   const sockets: WebSocketRoute[] = [];
   await page.route("**/api/v1/**", async (route) => {
@@ -32,7 +33,10 @@ test("실시간 알림 수신과 재연결 시 최신 알림을 조회한다", a
         role: "USER",
       });
     if (path === "/api/v1/projects") return ok([]);
-    if (path === "/api/v1/issues") return ok({ total: 0, items: [] });
+    if (path === "/api/v1/issues") {
+      issueFetches++;
+      return ok({ total: 0, items: [] });
+    }
     if (path === "/api/v1/checklist") return ok([]);
     if (path === "/api/v1/notifications")
       return ok({
@@ -82,6 +86,10 @@ test("실시간 알림 수신과 재연결 시 최신 알림을 조회한다", a
   await page.getByLabel("비밀번호").fill("example-test");
   await page.getByRole("button", { name: "로그인", exact: true }).click();
   await expect.poll(() => sockets.length).toBe(1);
+  await expect.poll(() => issueFetches).toBeGreaterThan(0);
+  const previousFetches = issueFetches;
+  sockets[0].send('{"type":1,"target":"IssuesChanged","arguments":[]}\u001e');
+  await expect.poll(() => issueFetches).toBeGreaterThan(previousFetches);
   const emit = () =>
     sockets
       .at(-1)!

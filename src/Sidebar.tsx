@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Columns3,
   FolderKanban,
+  Repeat,
   CalendarDays,
   ListChecks,
   LayoutDashboard,
@@ -29,6 +30,7 @@ const menus = {
   "칸반 보드": Columns3,
   "업무 캘린더": CalendarDays,
   "프로젝트 관리": FolderKanban,
+  "반복 업무": Repeat,
   "전체 이슈": ListTodo,
   "내 담당 이슈": UserRoundCheck,
   휴지통: Trash2,
