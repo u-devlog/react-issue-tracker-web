@@ -17,6 +17,7 @@ import { DueDate } from "./DueDate";
 import { TodayChecklist } from "./Checklist";
 import { Notifications } from "./Notifications";
 import type { Issue } from "./Board";
+import { statuses } from "./issueStatus";
 
 type Page = {
   total: number;
@@ -28,6 +29,7 @@ type Stats = {
   total: number;
   open: number;
   inProgress: number;
+  inReview: number;
   done: number;
   completionRate: number;
   overdue: Page;
@@ -73,9 +75,7 @@ function Deadlines({
             <b className="block truncate">{row.title}</b>
             <DueDate date={row.dueDate} today={today} done={false} />
           </span>
-          <span className="muted text-xs">
-            {row.status === "OPEN" ? "대기" : "진행 중"}
-          </span>
+          <span className="muted text-xs">{statuses[row.status]}</span>
           <ChevronRight className="muted shrink-0" />
         </button>
       ))}
@@ -166,6 +166,13 @@ export function Dashboard({
       color: "#3884ee",
     },
     {
+      key: "inReview",
+      status: "IN_REVIEW",
+      name: "검수 대기",
+      icon: CalendarClock,
+      color: "#9333ea",
+    },
+    {
       key: "done",
       status: "DONE",
       name: "완료",
@@ -198,7 +205,7 @@ export function Dashboard({
         <p>통계 불러오는 중…</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
             {cards.map(({ key, status, name, icon: Icon, color }) => (
               <button
                 key={key}

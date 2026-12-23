@@ -9,6 +9,9 @@ const events = {
   ASSIGNED: { icon: UserPlus, text: "담당 업무가 추가되었습니다." },
   STATUS: { icon: CircleCheck, text: "업무 상태가 변경되었습니다." },
   COMMENT: { icon: MessageSquare, text: "업무에 댓글이 작성되었습니다." },
+  REVIEW_REQUEST: { icon: CircleCheck, text: "업무 검수가 요청되었습니다." },
+  APPROVED: { icon: CircleCheck, text: "업무 완료가 승인되었습니다." },
+  REJECTED: { icon: MessageSquare, text: "업무가 반려되었습니다." },
 };
 type Notice = {
   id: string;
