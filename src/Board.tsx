@@ -15,6 +15,7 @@ import {
 import { api, cache, message } from "./api";
 import { Button } from "./button";
 
+import { RecurringTasks } from "./RecurringTasks";
 import { Projects, ProjectPicker } from "./Projects";
 import { Checklist } from "./Checklist";
 import { WorkCalendar } from "./WorkCalendar";
@@ -46,6 +47,8 @@ export type Issue = {
   reviewReason?: string | null;
   projectId?: string | null;
   projectName?: string | null;
+  recurringTaskId?: string | null;
+  occurrenceDate?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -603,7 +606,8 @@ export function Board({
       view !== "칸반 보드" &&
       view !== "오늘 체크리스트" &&
       view !== "업무 캘린더" &&
-      view !== "프로젝트 관리",
+      view !== "프로젝트 관리" &&
+      view !== "반복 업무",
     queryKey: ["issues", user, admin, view, params],
     queryFn: async ({ signal }) =>
       (
@@ -631,7 +635,14 @@ export function Board({
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize));
   return (
     <main className="min-w-0 flex-1 px-5 py-8 md:p-12 max-w-6xl mx-auto">
-      {view === "프로젝트 관리" ? (
+      {view === "반복 업무" ? (
+        <RecurringTasks
+          user={user}
+          admin={admin}
+          today={today}
+          openIssue={edit}
+        />
+      ) : view === "프로젝트 관리" ? (
         <Projects
           user={user}
           admin={admin}
@@ -756,6 +767,9 @@ export function Board({
                     />
                     <span className="flex-1 min-w-0">
                       <b className="block truncate">{row.title}</b>
+                      {row.recurringTaskId && (
+                        <small className="muted text-xs">반복 업무</small>
+                      )}
                       {row.projectName && (
                         <small className="muted block truncate">
                           {row.projectName}
