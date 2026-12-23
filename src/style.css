@@ -249,6 +249,9 @@ button svg {
 [data-status="IN_PROGRESS"] {
   --tone: #2563eb;
 }
+[data-status="IN_REVIEW"] {
+  --tone: #9333ea;
+}
 [data-status="DONE"] {
   --tone: #059669;
 }
@@ -292,6 +295,10 @@ button svg {
 .IN_PROGRESS {
   background: #e0e7ff;
   color: #4338ca;
+}
+.IN_REVIEW {
+  background: #f3e8ff;
+  color: #6b21a8;
 }
 .DONE {
   background: #d1fae5;

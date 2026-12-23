@@ -96,6 +96,7 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
         total: 1,
         open: 1,
         inProgress: 0,
+        inReview: 0,
         done: 0,
         completionRate: 0,
         overdue: { ...page, total: 1, items },
@@ -144,9 +145,9 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
   await expect(badge).toContainText("오늘 마감");
   await date.fill("2028-02-28");
   await expect(badge).toHaveClass(/late/);
-  await dialog.locator('select[name="status"]').selectOption("DONE");
-  await expect(badge).toHaveClass(/muted/);
-  await dialog.locator('select[name="status"]').selectOption("OPEN");
+  await expect(
+    dialog.locator('select[name="status"] option[value="DONE"]'),
+  ).toHaveCount(0);
   await dialog.getByRole("button", { name: "등록" }).click();
   await expect(page.locator(".issue .deadline")).toContainText("기한 초과");
   await expect(
@@ -169,13 +170,11 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
   await expect(date).toHaveValue("2028-02-28");
   if (!attached) {
     const section = dialog.getByRole("region", { name: "첨부파일" });
-    await section
-      .getByLabel("첨부파일 선택")
-      .setInputFiles({
-        name: "notes.txt",
-        mimeType: "text/plain",
-        buffer: Buffer.from("notes"),
-      });
+    await section.getByLabel("첨부파일 선택").setInputFiles({
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("notes"),
+    });
     await section.getByRole("button", { name: "첨부", exact: true }).click();
     await expect(section.getByText("notes.txt", { exact: true })).toBeVisible();
     const download = page.waitForEvent("download");
@@ -194,6 +193,7 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
   await page.getByRole("button", { name: "대시보드" }).click();
   for (const [label, status] of [
     ["진행 중 0건 보기", "IN_PROGRESS"],
+    ["검수 대기 0건 보기", "IN_REVIEW"],
     ["완료 0건 보기", "DONE"],
     ["대기 1건 보기", "OPEN"],
     ["전체 이슈 1건 보기", ""],
@@ -247,8 +247,9 @@ test("로그인 후 만료 토큰을 갱신하고 등록한 이슈를 목록에 
   await progress.getByRole("button", { name: "진행 중 펼치기" }).click();
   await expect(progress.getByText(title)).toBeVisible();
 
-  await page.getByLabel(title + " 상태").selectOption("DONE");
-  await column("완료").getByText(title).click();
+  await page.getByLabel(title + " 상태").selectOption("IN_REVIEW");
+  await column("검수 대기").getByText(title).click();
+  await dialog.getByRole("button", { name: "검수 승인", exact: true }).click();
   await expect(dialog.locator('select[name="status"]')).toHaveValue("DONE");
   expect(refreshCount).toBe(1);
 });

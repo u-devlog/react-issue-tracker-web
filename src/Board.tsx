@@ -25,7 +25,7 @@ import { Comments } from "./Comments";
 import { History } from "./History";
 import { Roles } from "./Roles";
 
-const statuses = { OPEN: "대기", IN_PROGRESS: "진행 중", DONE: "완료" };
+import { statuses, statusMoves } from "./issueStatus";
 const priorities = { HIGH: "높음", MEDIUM: "보통", LOW: "낮음" };
 const types = { TASK: "작업", FEATURE: "기능", BUG: "버그" };
 const icons = { TASK: SquareCheck, FEATURE: Lightbulb, BUG: Bug };
@@ -41,6 +41,7 @@ export type Issue = {
   status: keyof typeof statuses;
   priority: keyof typeof priorities;
   dueDate: string | null;
+  reviewReason?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -109,12 +110,39 @@ function Editor({
   const canEdit = !!row && (admin || isRequester);
   const statusOnly = !trash && isAssignee && !canEdit;
   const readonly = !!row && (!canEdit || trash);
+  const [persistedStatus, setPersistedStatus] = useState(status);
+  const [reviewReason, setReviewReason] = useState(row?.reviewReason ?? null);
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const moves =
+    row && !trash ? statusMoves(row, user, admin, persistedStatus) : [];
+  const basicMoves = moves.filter(
+    (value) =>
+      persistedStatus !== "IN_REVIEW" &&
+      value !== "IN_REVIEW" &&
+      value !== "DONE",
+  );
+  const editableStatuses = row
+    ? Object.fromEntries(
+        [persistedStatus, ...basicMoves].map((value) => [
+          value,
+          statuses[value],
+        ]),
+      )
+    : { OPEN: statuses.OPEN, IN_PROGRESS: statuses.IN_PROGRESS };
   const [nextStatus, chooseStatus] = useState(status);
   const updateStatus = useMutation({
-    mutationFn: (value: Issue["status"]) =>
-      api.patch("/issues/" + row!.id + "/status", { status: value }),
-    onSuccess: (_, value) => {
-      setStatus(value);
+    mutationFn: (input: { status: Issue["status"]; reason?: string }) =>
+      api.patch("/issues/" + row!.id + "/status", input),
+    onSuccess: (_, input) => {
+      setStatus(input.status);
+      setPersistedStatus(input.status);
+      chooseStatus(input.status);
+      if (input.reason) setReviewReason(input.reason);
+      else if (input.status === "IN_REVIEW" || input.status === "DONE")
+        setReviewReason(null);
+      setRejecting(false);
+      setReason("");
       window.alert("변경이 완료되었습니다.");
       return cache.invalidateQueries({ queryKey: ["issues"] });
     },
@@ -140,7 +168,7 @@ function Editor({
       aria-label="이슈"
       onCancel={(e) => {
         e.preventDefault();
-        if (!change.isPending) close();
+        if (!change.isPending && !updateStatus.isPending) close();
       }}
       className="panel m-auto w-[min(96vw,890px)] max-h-[94dvh] open:flex flex-col overflow-hidden"
     >
@@ -192,7 +220,7 @@ function Editor({
                 </p>
               </>
             ) : (
-              <fieldset disabled={change.isPending}>
+              <fieldset disabled={change.isPending || updateStatus.isPending}>
                 <label>
                   제목
                   <input
@@ -221,7 +249,7 @@ function Editor({
             <h2 className="font-bold mb-3">업무 정보</h2>
             {readonly && row ? (
               <div className="grid gap-3 mb-4">
-                {statusOnly ? (
+                {statusOnly && basicMoves.length > 0 ? (
                   <div className="flex gap-2 items-center">
                     <select
                       className="min-w-0 flex-1"
@@ -232,12 +260,14 @@ function Editor({
                         chooseStatus(e.target.value as Issue["status"])
                       }
                     >
-                      {options(statuses)}
+                      {options(editableStatuses)}
                     </select>
                     <Button
                       className="shrink-0 disabled:opacity-100 disabled:bg-slate-600"
                       disabled={nextStatus === status || updateStatus.isPending}
-                      onClick={() => updateStatus.mutate(nextStatus)}
+                      onClick={() =>
+                        updateStatus.mutate({ status: nextStatus })
+                      }
                     >
                       상태 변경
                     </Button>
@@ -280,7 +310,7 @@ function Editor({
                     change.mutate(new FormData(e.currentTarget));
                 }}
               >
-                <fieldset disabled={change.isPending}>
+                <fieldset disabled={change.isPending || updateStatus.isPending}>
                   <div className="grid grid-cols-2 gap-x-2">
                     <label>
                       상태
@@ -293,7 +323,7 @@ function Editor({
                           setStatus(e.target.value as Issue["status"])
                         }
                       >
-                        {options(statuses)}
+                        {options(editableStatuses)}
                       </select>
                     </label>
                     <label>
@@ -355,13 +385,101 @@ function Editor({
                       ? personLabel(row.requester, row.createdBy, user)
                       : "나"}
                   </p>
-                  <Assignee
-                    person={assignee}
-                    select={setAssignee}
-                    id={row?.assigneeId}
-                  />
+                  {row && persistedStatus === "IN_REVIEW" ? (
+                    <div className="mb-3">
+                      <input
+                        type="hidden"
+                        name="assigneeId"
+                        value={row.assigneeId ?? ""}
+                      />
+                      <b>업무담당자</b>
+                      <p className="wrap-anywhere mt-1">
+                        {personLabel(row.assignee, row.assigneeId, user)}
+                      </p>
+                    </div>
+                  ) : (
+                    <Assignee
+                      person={assignee}
+                      select={setAssignee}
+                      id={row?.assigneeId}
+                    />
+                  )}
                 </fieldset>
               </form>
+            )}
+            {row && !trash && (
+              <div className="space-y-2 mb-4">
+                {reviewReason && (
+                  <p className="rounded-lg p-3 text-sm bg-rose-500/10 wrap-anywhere">
+                    <b>반려 사유</b>
+                    <br />
+                    {reviewReason}
+                  </p>
+                )}
+                {moves.includes("IN_REVIEW") && (
+                  <Button
+                    className="w-full"
+                    disabled={
+                      status !== persistedStatus ||
+                      change.isPending ||
+                      updateStatus.isPending
+                    }
+                    onClick={() => updateStatus.mutate({ status: "IN_REVIEW" })}
+                  >
+                    검수 요청
+                  </Button>
+                )}
+                {persistedStatus === "IN_REVIEW" && moves.includes("DONE") && (
+                  <>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        disabled={change.isPending || updateStatus.isPending}
+                        onClick={() => updateStatus.mutate({ status: "DONE" })}
+                      >
+                        검수 승인
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        disabled={change.isPending || updateStatus.isPending}
+                        onClick={() => setRejecting(!rejecting)}
+                      >
+                        반려
+                      </Button>
+                    </div>
+                    {rejecting && (
+                      <>
+                        <textarea
+                          className="w-full resize-y"
+                          rows={3}
+                          aria-label="반려 사유"
+                          placeholder="반려 사유를 입력하세요"
+                          maxLength={500}
+                          value={reason}
+                          onChange={(e) => setReason(e.target.value)}
+                        />
+                        <Button
+                          variant="destructive"
+                          className="w-full"
+                          disabled={!reason.trim() || updateStatus.isPending}
+                          onClick={() =>
+                            updateStatus.mutate({
+                              status: "IN_PROGRESS",
+                              reason: reason.trim(),
+                            })
+                          }
+                        >
+                          반려 확인
+                        </Button>
+                      </>
+                    )}
+                  </>
+                )}
+                {persistedStatus === "IN_REVIEW" && !moves.includes("DONE") && (
+                  <p className="muted text-sm">
+                    업무요청자의 검수를 기다리는 중입니다.
+                  </p>
+                )}
+              </div>
             )}
             {row && (
               <div className="muted text-xs border-t border-slate-400/25 pt-3 space-y-1">

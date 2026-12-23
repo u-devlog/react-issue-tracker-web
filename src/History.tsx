@@ -8,6 +8,9 @@ const actions = {
   UPDATE: "수정",
   DELETE: "삭제",
   RESTORE: "복구",
+  REVIEW_REQUEST: "검수 요청",
+  APPROVE: "검수 승인",
+  REJECT: "반려",
 };
 const fields = {
   title: "제목",
@@ -17,6 +20,7 @@ const fields = {
   priority: "우선순위",
   assigneeId: "업무담당자",
   dueDate: "마감일",
+  reviewReason: "반려 사유",
 };
 type Snapshot = Record<keyof typeof fields, string | null>;
 type Event = {
@@ -59,7 +63,7 @@ export function History({ id, user }: { id: string; user: string }) {
             {(Object.keys(fields) as (keyof Snapshot)[])
               .filter((k) =>
                 entry.before
-                  ? entry.before[k] !== entry.after[k]
+                  ? (entry.before[k] ?? null) !== (entry.after[k] ?? null)
                   : entry.after[k] != null,
               )
               .map((k) => (

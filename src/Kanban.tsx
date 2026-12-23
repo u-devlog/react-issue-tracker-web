@@ -24,10 +24,11 @@ import { Button } from "./button";
 import { DueDate } from "./DueDate";
 import { Notifications } from "./Notifications";
 import type { Issue } from "./Board";
+import { statuses as labels, statusMoves } from "./issueStatus";
 
-const columns = ["OPEN", "IN_PROGRESS", "DONE"] as const;
+const columns = ["OPEN", "IN_PROGRESS", "IN_REVIEW", "DONE"] as const;
 type Status = Issue["status"];
-const labels = { OPEN: "대기", IN_PROGRESS: "진행 중", DONE: "완료" };
+
 const priorities = { HIGH: "높음", MEDIUM: "보통", LOW: "낮음" };
 type Props = {
   user: string;
@@ -42,11 +43,20 @@ type Actions = Pick<Props, "today" | "edit"> & {
 type Page = { items: Issue[]; total: number };
 const size = 10;
 
-function Card({ row, today, edit, move, busy }: Actions & { row: Issue }) {
+function Card({
+  row,
+  today,
+  edit,
+  move,
+  busy,
+  user,
+  admin,
+}: Actions & { row: Issue; user: string; admin: boolean }) {
+  const available = statusMoves(row, user, admin);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: row.id,
     data: { row },
-    disabled: busy,
+    disabled: busy || available.length === 0,
   });
   return (
     <article
@@ -85,12 +95,12 @@ function Card({ row, today, edit, move, busy }: Actions & { row: Issue }) {
         </span>
         <select
           className="text-xs px-1! py-1! max-w-24"
-          disabled={busy}
+          disabled={busy || available.length === 0}
           aria-label={row.title + " 상태"}
           value={row.status}
           onChange={(e) => move(row, e.target.value as Status)}
         >
-          {columns.map((s) => (
+          {[row.status, ...available].map((s) => (
             <option key={s} value={s}>
               {labels[s]}
             </option>
@@ -174,7 +184,13 @@ function Column({
             </p>
           ) : (
             data.items.map((row) => (
-              <Card key={row.id} row={row} {...actions} />
+              <Card
+                key={row.id}
+                row={row}
+                user={user}
+                admin={admin}
+                {...actions}
+              />
             ))
           )}
         </div>
@@ -205,21 +221,49 @@ function Column({
 }
 
 export function Kanban(props: Props) {
-  const [pages, setPages] = useState({ OPEN: 1, IN_PROGRESS: 1, DONE: 1 });
+  const [pages, setPages] = useState({
+    OPEN: 1,
+    IN_PROGRESS: 1,
+    IN_REVIEW: 1,
+    DONE: 1,
+  });
+  const [moveError, setMoveError] = useState("");
   const [active, setActive] = useState<Issue | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
   const update = useMutation({
-    mutationFn: ({ row, status }: { row: Issue; status: Status }) =>
-      api.patch("/issues/" + row.id + "/status", { status }),
+    mutationFn: ({
+      row,
+      status,
+      reason,
+    }: {
+      row: Issue;
+      status: Status;
+      reason?: string;
+    }) => api.patch("/issues/" + row.id + "/status", { status, reason }),
     onSuccess: (_, { status }) =>
       setPages((prev) => ({ ...prev, [status]: 1 })),
     onSettled: () => cache.invalidateQueries({ queryKey: ["issues"] }),
   });
   function move(row: Issue, status: Status) {
-    if (row.status !== status && !update.isPending)
-      update.mutate({ row, status });
+    if (row.status === status || update.isPending) return;
+    setMoveError("");
+    if (!statusMoves(row, props.user, props.admin).includes(status)) {
+      setMoveError("현재 역할 또는 상태에서 이동할 수 없습니다.");
+      return;
+    }
+    if (row.status === "IN_REVIEW" && status === "IN_PROGRESS") {
+      const reason = window
+        .prompt("반려 사유를 입력하세요 (최대 500자).")
+        ?.trim();
+      if (!reason) return;
+      if (reason.length > 500) {
+        setMoveError("반려 사유는 500자 이내로 입력하세요.");
+        return;
+      }
+      update.mutate({ row, status, reason });
+    } else update.mutate({ row, status });
   }
   return (
     <>
@@ -233,13 +277,14 @@ export function Kanban(props: Props) {
         </div>
       </header>
       <p className="muted text-sm mb-4" role="status">
-        {update.isPending
-          ? "상태 변경 중…"
-          : update.isError
-            ? "상태를 변경하지 못했습니다. 권한과 연결을 확인해 주세요."
-            : update.isSuccess
-              ? labels[update.variables.status] + " 상태로 변경했습니다."
-              : "카드를 다른 열로 끌거나 카드의 상태를 선택하세요."}
+        {moveError ||
+          (update.isPending
+            ? "상태 변경 중…"
+            : update.isError
+              ? "상태를 변경하지 못했습니다. 권한과 연결을 확인해 주세요."
+              : update.isSuccess
+                ? labels[update.variables.status] + " 상태로 변경했습니다."
+                : "카드를 다른 열로 끌거나 카드의 상태를 선택하세요.")}
       </p>
       <DndContext
         sensors={sensors}
@@ -252,7 +297,7 @@ export function Kanban(props: Props) {
           if (active && target) move(active, target);
         }}
       >
-        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 xl:grid-cols-4">
           {columns.map((status) => (
             <Column
               key={status}
