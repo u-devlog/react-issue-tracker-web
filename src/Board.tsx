@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { api, cache, message } from "./api";
 import { Button } from "./button";
+import { ExcelDownload } from "./ExcelDownload";
 
 import { RecurringTasks } from "./RecurringTasks";
 import { Projects, ProjectPicker } from "./Projects";
@@ -600,6 +601,16 @@ export function Board({
     projectId: initialProject,
   });
   const { page, pageSize, status, priority, keyword } = params;
+  const filters = {
+    deletedOnly: trash || undefined,
+    assignedToMe: view === "내 담당 이슈" || undefined,
+    projectId: params.projectId || undefined,
+    sortBy: params.dueOrder ? "dueDate" : trash ? "updatedAt" : undefined,
+    sortOrder: params.dueOrder || undefined,
+    status: status || undefined,
+    priority: priority || undefined,
+    keyword: keyword || undefined,
+  };
   const list = useQuery({
     enabled:
       !roles &&
@@ -618,18 +629,7 @@ export function Board({
           params: {
             page,
             pageSize,
-            deletedOnly: trash || undefined,
-            assignedToMe: view === "내 담당 이슈" || undefined,
-            projectId: params.projectId || undefined,
-            sortBy: params.dueOrder
-              ? "dueDate"
-              : trash
-                ? "updatedAt"
-                : undefined,
-            sortOrder: params.dueOrder || undefined,
-            status: status || undefined,
-            priority: priority || undefined,
-            keyword: keyword || undefined,
+            ...filters,
           },
         })
       ).data.data as { items: Issue[]; total: number },
@@ -675,12 +675,19 @@ export function Board({
         </>
       ) : (
         <>
-          <div className="flex justify-between items-center mb-8">
+          <div className="flex flex-wrap gap-3 justify-between items-center mb-8">
             <h1>
               {view} <span className="muted text-base">{list.data?.total}</span>
             </h1>
             {!trash && (
               <div className="flex items-center gap-2">
+                <ExcelDownload
+                  path="/issues/export"
+                  params={filters}
+                  fileName={
+                    view === "내 담당 이슈" ? "my-issues.xlsx" : "issues.xlsx"
+                  }
+                />
                 <Notifications user={user} openIssue={edit} />
                 <Button onClick={() => edit(null)}>
                   <Plus />새 이슈
