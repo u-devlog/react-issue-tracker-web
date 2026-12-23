@@ -94,12 +94,16 @@ function Auth({ done }: { done: () => void }) {
 function App() {
   const [active, set] = useState(signedIn);
   const [dark, toggle] = useState(localStorage.theme === "dark");
-  const [{ view, initialStatus }, setView] = useState<{
+  const [{ view, initialStatus, initialProject }, setView] = useState<{
     view: View;
     initialStatus: Issue["status"] | "";
-  }>({ view: "전체 이슈", initialStatus: "" });
-  const navigate = (view: View, initialStatus: Issue["status"] | "" = "") =>
-    setView({ view, initialStatus });
+    initialProject: string;
+  }>({ view: "전체 이슈", initialStatus: "", initialProject: "" });
+  const navigate = (
+    view: View,
+    initialStatus: Issue["status"] | "" = "",
+    initialProject = "",
+  ) => setView({ view, initialStatus, initialProject });
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     localStorage.theme = dark ? "dark" : "light";
@@ -158,7 +162,11 @@ function App() {
               ? "전체 이슈"
               : view
           }
-          key={me.data.id + me.data.role + view + initialStatus}
+          key={
+            me.data.id + me.data.role + view + initialStatus + initialProject
+          }
+          initialProject={initialProject}
+          openProject={(id) => navigate("전체 이슈", "", id)}
           initialStatus={initialStatus}
           openList={(status) => navigate("전체 이슈", status)}
           openChecklist={() => navigate("오늘 체크리스트")}

@@ -9,6 +9,7 @@ import {
 import { api, message } from "./api";
 import { Button } from "./button";
 import { DueDate } from "./DueDate";
+import { ProjectPicker } from "./Projects";
 import { Notifications } from "./Notifications";
 import { statuses } from "./issueStatus";
 import type { Issue } from "./Board";
@@ -38,6 +39,7 @@ type Props = {
 
 export function WorkCalendar({ user, admin, today, edit }: Props) {
   const [month, setMonth] = useState(() => startOfMonth(today));
+  const [projectId, setProjectId] = useState("");
   const [selected, setSelected] = useState(() => dateText(today));
   const followingMonth = moveMonth(month, 1);
   const from = dateText(month),
@@ -51,14 +53,14 @@ export function WorkCalendar({ user, admin, today, edit }: Props) {
     timeZone: "UTC",
   });
   const list = useQuery({
-    queryKey: ["issues", user, admin, "calendar", from, to],
+    queryKey: ["issues", user, admin, "calendar", from, to, projectId],
     queryFn: async ({ signal }) => {
       const rows = new Map<string, Issue>();
       for (let page = 1; ; page++) {
         const result: CalendarPage = (
           await api.get("/issues/calendar", {
             signal,
-            params: { from, to, page },
+            params: { from, to, page, projectId: projectId || undefined },
           })
         ).data.data;
         for (const row of result.items) rows.set(row.id, row);
@@ -108,6 +110,15 @@ export function WorkCalendar({ user, admin, today, edit }: Props) {
           <Notifications user={user} openIssue={edit} />
         </div>
       </header>
+      <div className="mb-3">
+        <ProjectPicker
+          filter
+          user={user}
+          admin={admin}
+          value={projectId}
+          onChange={setProjectId}
+        />
+      </div>
       <section className="panel overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4 border-b border-slate-400/25">
           <div className="flex items-center gap-1">

@@ -31,6 +31,7 @@ test("실시간 알림 수신과 재연결 시 최신 알림을 조회한다", a
         email: "demo@example.invalid",
         role: "USER",
       });
+    if (path === "/api/v1/projects") return ok([]);
     if (path === "/api/v1/issues") return ok({ total: 0, items: [] });
     if (path === "/api/v1/checklist") return ok([]);
     if (path === "/api/v1/notifications")
