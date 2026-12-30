@@ -9,7 +9,8 @@ import { Layers, ArrowRight, Moon, Sun } from "lucide-react";
 import { api, cache, login, message, signedIn } from "./api";
 import { Button } from "./button";
 import { useNotificationConnection } from "./notificationConnection";
-import { Board, type Issue } from "./Board";
+import { Board } from "./Board";
+import type { Issue } from "./issue";
 import { Sidebar } from "./Sidebar";
 import { MyPage } from "./MyPage";
 import {

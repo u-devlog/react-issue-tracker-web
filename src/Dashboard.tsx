@@ -16,7 +16,7 @@ import { Button } from "./button";
 import { DueDate } from "./DueDate";
 import { TodayChecklist } from "./Checklist";
 import { Notifications } from "./Notifications";
-import type { Issue } from "./Board";
+import type { Issue } from "./issue";
 import { statuses } from "./issueStatus";
 
 type Page = {

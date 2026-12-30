@@ -1,4 +1,4 @@
-import type { Issue } from "./Board";
+import type { Issue } from "./issue";
 
 export const statuses = {
   OPEN: "대기",

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api, cache } from "./api";
 import { Button } from "./button";
-import type { Issue } from "./Board";
+import type { Issue } from "./issue";
 
 const events = {
   ASSIGNED: { icon: UserPlus, text: "담당 업무가 추가되었습니다." },

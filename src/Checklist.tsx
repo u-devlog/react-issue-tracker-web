@@ -13,7 +13,7 @@ import {
 import { api, cache } from "./api";
 import { Button } from "./button";
 import { Notifications } from "./Notifications";
-import type { Issue } from "./Board";
+import type { Issue } from "./issue";
 
 type Item = {
   id: string;

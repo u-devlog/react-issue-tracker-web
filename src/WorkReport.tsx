@@ -13,7 +13,7 @@ import { ExcelDownload } from "./ExcelDownload";
 import { Notifications } from "./Notifications";
 import { ProjectPicker } from "./Projects";
 import { statuses } from "./issueStatus";
-import type { Issue } from "./Board";
+import type { Issue } from "./issue";
 
 type Counts = {
   total: number;
