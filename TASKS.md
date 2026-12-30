@@ -2,7 +2,8 @@
 
 ## 진행 중
 
-- 현재 진행 중인 프론트 작업 없음
+- [ ] 화면 전환과 이슈 목록 분리 ([이슈 #53](https://github.com/u-devlog/react-issue-tracker-web/issues/53))
+  - 구현과 프론트 빌드·Playwright 테스트 10개 통과
 
 ## 완료
 
