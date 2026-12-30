@@ -2,11 +2,11 @@
 
 ## 진행 중
 
-- [ ] 화면 전환과 이슈 목록 분리 ([이슈 #53](https://github.com/u-devlog/react-issue-tracker-web/issues/53))
-  - 구현과 프론트 빌드·Playwright 테스트 10개 통과
+- 현재 진행 중인 프론트 작업 없음
 
 ## 완료
 
+- [x] 화면 전환과 이슈 목록 분리 ([PR #54](https://github.com/u-devlog/react-issue-tracker-web/pull/54))
 - [x] 이슈 상세 편집을 IssueEditor.tsx로 분리 ([PR #51](https://github.com/u-devlog/react-issue-tracker-web/pull/51))
 - [x] 마이페이지 메뉴 설정 체크박스 오른쪽 정렬 ([PR #49](https://github.com/u-devlog/react-issue-tracker-web/pull/49))
 - [x] 마이페이지 메뉴 표시·숨김 ([PR #47](https://github.com/u-devlog/react-issue-tracker-web/pull/47))
