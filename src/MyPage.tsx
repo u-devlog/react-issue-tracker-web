@@ -35,13 +35,13 @@ export function MyPage({
             return (
               <label
                 key={label}
-                className="mb-0! flex cursor-pointer items-center gap-3 rounded-lg border border-slate-400/25 px-3 py-2.5"
+                className="mb-0! flex! cursor-pointer items-center gap-3 rounded-lg border border-slate-400/25 px-3 py-2.5"
               >
                 <Icon size={17} className="muted" />
                 <span className="flex-1">{label}</span>
                 <input
                   type="checkbox"
-                  className="mt-0! w-auto! size-4 accent-indigo-600"
+                  className="mt-0! size-4 w-4! shrink-0 accent-indigo-600"
                   checked={!hidden.includes(label)}
                   onChange={(event) =>
                     setVisible(label, event.currentTarget.checked)
