@@ -10,7 +10,16 @@ import { api, cache, login, message, signedIn } from "./api";
 import { Button } from "./button";
 import { useNotificationConnection } from "./notificationConnection";
 import { Board, type Issue } from "./Board";
-import { Sidebar, type View } from "./Sidebar";
+import { Sidebar } from "./Sidebar";
+import { MyPage } from "./MyPage";
+import {
+  availableMenus,
+  loadHiddenMenus,
+  saveHiddenMenus,
+  type View,
+  type WorkspaceUser,
+  type WorkspaceView,
+} from "./workspaceMenu";
 import "./style.css";
 
 const logo = (
@@ -91,28 +100,88 @@ function Auth({ done }: { done: () => void }) {
     </main>
   );
 }
-function App() {
-  const [active, set] = useState(signedIn);
-  const [dark, toggle] = useState(localStorage.theme === "dark");
+function Workspace({
+  me,
+  dark,
+  toggle,
+}: {
+  me: WorkspaceUser;
+  dark: boolean;
+  toggle: () => void;
+}) {
   const [{ view, initialStatus, initialProject }, setView] = useState<{
-    view: View;
+    view: WorkspaceView;
     initialStatus: Issue["status"] | "";
     initialProject: string;
   }>({ view: "전체 이슈", initialStatus: "", initialProject: "" });
+  const [hidden, setHidden] = useState(() => loadHiddenMenus(me.id));
+  const [storageError, setStorageError] = useState(false);
+  const available = availableMenus(me.role);
+  const activeView =
+    view === "권한 관리" && me.role !== "ADMIN" ? "전체 이슈" : view;
   const navigate = (
-    view: View,
+    view: WorkspaceView,
     initialStatus: Issue["status"] | "" = "",
     initialProject = "",
   ) => setView({ view, initialStatus, initialProject });
+
+  function setVisible(menu: View, visible: boolean) {
+    const next = visible
+      ? hidden.filter((label) => label !== menu)
+      : [...hidden, menu];
+    try {
+      saveHiddenMenus(me.id, next);
+      setHidden(next);
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }
+
+  return (
+    <div className="md:flex min-h-dvh">
+      <Sidebar
+        me={me}
+        view={activeView}
+        visibleMenus={available.filter((label) => !hidden.includes(label))}
+        navigate={navigate}
+        dark={dark}
+        toggle={toggle}
+      />
+      {activeView === "마이페이지" ? (
+        <MyPage
+          me={me}
+          available={available}
+          hidden={hidden}
+          setVisible={setVisible}
+          storageError={storageError}
+        />
+      ) : (
+        <Board
+          view={activeView}
+          key={me.role + activeView + initialStatus + initialProject}
+          initialProject={initialProject}
+          openProject={(id) => navigate("전체 이슈", "", id)}
+          initialStatus={initialStatus}
+          openList={(status) => navigate("전체 이슈", status)}
+          openChecklist={() => navigate("오늘 체크리스트")}
+          user={me.id}
+          admin={me.role === "ADMIN"}
+        />
+      )}
+    </div>
+  );
+}
+
+function App() {
+  const [active, set] = useState(signedIn);
+  const [dark, toggle] = useState(localStorage.theme === "dark");
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     localStorage.theme = dark ? "dark" : "light";
   }, [dark]);
   useEffect(() => {
-    const end = () => {
-      set(false);
-      navigate("전체 이슈");
-    };
+    const end = () => set(false);
     window.addEventListener("signed-out", end);
     return () => window.removeEventListener("signed-out", end);
   }, []);
@@ -120,66 +189,38 @@ function App() {
     queryKey: ["me"],
     enabled: active,
     queryFn: async () =>
-      (await api.get("/users/me")).data.data as {
-        id: string;
-        name: string;
-        email: string;
-        role: "ADMIN" | "USER";
-      },
+      (await api.get<{ data: WorkspaceUser }>("/users/me")).data.data,
   });
   useNotificationConnection(active ? me.data?.id : undefined);
-  const theme = (
-    <Button
-      variant="ghost"
-      aria-label="테마 전환"
-      onClick={() => toggle(!dark)}
-    >
-      {dark ? <Sun /> : <Moon />}
-    </Button>
-  );
   if (!active)
     return (
       <>
-        <div className="absolute right-4 top-4">{theme}</div>
+        <div className="absolute right-4 top-4">
+          <Button
+            variant="ghost"
+            aria-label="테마 전환"
+            onClick={() => toggle(!dark)}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </Button>
+        </div>
         <Auth done={() => set(true)} />
       </>
     );
+  if (me.data)
+    return (
+      <Workspace
+        key={me.data.id}
+        me={me.data}
+        dark={dark}
+        toggle={() => toggle(!dark)}
+      />
+    );
   return (
-    <div className="md:flex min-h-dvh">
-      {me.data && (
-        <Sidebar
-          me={me.data}
-          view={view}
-          navigate={navigate}
-          dark={dark}
-          toggle={() => toggle(!dark)}
-        />
-      )}
-      {me.data ? (
-        <Board
-          view={
-            view === "권한 관리" && me.data.role !== "ADMIN"
-              ? "전체 이슈"
-              : view
-          }
-          key={
-            me.data.id + me.data.role + view + initialStatus + initialProject
-          }
-          initialProject={initialProject}
-          openProject={(id) => navigate("전체 이슈", "", id)}
-          initialStatus={initialStatus}
-          openList={(status) => navigate("전체 이슈", status)}
-          openChecklist={() => navigate("오늘 체크리스트")}
-          user={me.data.id}
-          admin={me.data.role === "ADMIN"}
-        />
-      ) : (
-        <p className="p-8">
-          {me.error ? message(me.error) : "불러오는 중…"}
-          {me.error && <Button onClick={() => me.refetch()}>재시도</Button>}
-        </p>
-      )}
-    </div>
+    <p className="p-8">
+      {me.error ? message(me.error) : "불러오는 중…"}
+      {me.error && <Button onClick={() => me.refetch()}>재시도</Button>}
+    </p>
   );
 }
 createRoot(document.getElementById("root")!).render(
