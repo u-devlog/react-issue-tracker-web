@@ -1,5 +1,5 @@
 import { Assignee, type Person } from "./Assignee";
-import type { View } from "./Sidebar";
+import type { View } from "./workspaceMenu";
 import { useState, useEffect, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {

@@ -1,16 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Columns3,
-  FolderKanban,
-  Repeat,
-  CalendarDays,
-  ListChecks,
-  LayoutDashboard,
-  ChartNoAxesCombined,
-  ListTodo,
-  UserRoundCheck,
-  Trash2,
-  ShieldCheck,
   PanelLeftClose,
   PanelLeftOpen,
   Menu,
@@ -25,31 +14,31 @@ import {
 } from "lucide-react";
 import { logout } from "./api";
 
-const menus = {
-  대시보드: LayoutDashboard,
-  "업무 리포트": ChartNoAxesCombined,
-  "오늘 체크리스트": ListChecks,
-  "칸반 보드": Columns3,
-  "업무 캘린더": CalendarDays,
-  "프로젝트 관리": FolderKanban,
-  "반복 업무": Repeat,
-  "전체 이슈": ListTodo,
-  "내 담당 이슈": UserRoundCheck,
-  휴지통: Trash2,
-  "권한 관리": ShieldCheck,
-};
-export type View = keyof typeof menus;
+import {
+  menus,
+  type View,
+  type WorkspaceUser,
+  type WorkspaceView,
+} from "./workspaceMenu";
+
 type Props = {
-  me: { name: string; email: string; role: string; id: string };
-  view: View;
-  navigate: (v: View) => void;
+  me: WorkspaceUser;
+  view: WorkspaceView;
+  visibleMenus: View[];
+  navigate: (v: WorkspaceView) => void;
   dark: boolean;
   toggle: () => void;
 };
-export function Sidebar({ me, view, navigate, dark, toggle }: Props) {
+export function Sidebar({
+  me,
+  view,
+  visibleMenus,
+  navigate,
+  dark,
+  toggle,
+}: Props) {
   const [collapsed, collapse] = useState(localStorage.sidebar === "compact");
   const [open, setOpen] = useState(false);
-  const [info, setInfo] = useState(false);
   const [copied, setCopied] = useState(false);
   const profile = useRef<HTMLDetailsElement>(null);
   const mobile = useRef<HTMLDialogElement>(null);
@@ -69,7 +58,6 @@ export function Sidebar({ me, view, navigate, dark, toggle }: Props) {
     };
   }, []);
   const compact = collapsed && !open;
-  const role = me.role === "ADMIN" ? "관리자" : "일반 사용자";
   const Theme = dark ? Sun : Moon;
   const close = () => {
     mobile.current?.close();
@@ -103,9 +91,8 @@ export function Sidebar({ me, view, navigate, dark, toggle }: Props) {
       </div>
       <nav aria-label="업무 메뉴" className="grid gap-1">
         {!compact && <small>워크스페이스</small>}
-        {(Object.keys(menus) as View[]).map((label) => {
+        {visibleMenus.map((label) => {
           const Icon = menus[label];
-          if (label === "권한 관리" && me.role !== "ADMIN") return null;
           return (
             <div
               key={label}
@@ -138,7 +125,6 @@ export function Sidebar({ me, view, navigate, dark, toggle }: Props) {
         className="relative border-t border-slate-400/25 pt-4 mt-3"
         onToggle={(e) => {
           if (!e.currentTarget.open) {
-            setInfo(false);
             setCopied(false);
           }
         }}
@@ -162,17 +148,17 @@ export function Sidebar({ me, view, navigate, dark, toggle }: Props) {
           )}
         </summary>
         <div className="panel absolute bottom-full left-0 p-2 w-56 shadow-xl z-10">
-          <button onClick={() => setInfo(!info)} aria-expanded={info}>
-            <UserRound />내 정보
+          <button
+            aria-current={view === "마이페이지" ? "page" : undefined}
+            onClick={() => {
+              if (profile.current) profile.current.open = false;
+              navigate("마이페이지");
+              close();
+            }}
+          >
+            <UserRound />
+            마이페이지
           </button>
-          {info && (
-            <div className="text-xs px-3 pb-3 break-all">
-              {me.name} · {role}
-              <br />
-              {me.email}
-              <p className="muted mt-1">{me.id}</p>
-            </div>
-          )}
           <button
             onClick={async () => {
               try {
