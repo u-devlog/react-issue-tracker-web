@@ -2,7 +2,8 @@
 
 ## 진행 중
 
-- 현재 진행 중인 프론트 작업 없음
+- [ ] 이슈 상세 편집을 IssueEditor.tsx로 분리 ([이슈 #50](https://github.com/u-devlog/react-issue-tracker-web/issues/50))
+  - 구현과 프론트 빌드·Playwright 테스트 완료
 
 ## 완료
 

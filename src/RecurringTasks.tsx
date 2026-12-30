@@ -6,7 +6,7 @@ import { Button } from "./button";
 import { Notifications } from "./Notifications";
 import { Assignee, type Person } from "./Assignee";
 import { ProjectPicker } from "./Projects";
-import type { Issue } from "./Board";
+import type { Issue } from "./issue";
 
 const frequencies = { DAILY: "매일", WEEKLY: "매주", MONTHLY: "매월" };
 const types = { TASK: "작업", FEATURE: "기능", BUG: "버그" };

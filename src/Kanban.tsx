@@ -24,7 +24,7 @@ import { Button } from "./button";
 import { DueDate } from "./DueDate";
 import { ProjectPicker } from "./Projects";
 import { Notifications } from "./Notifications";
-import type { Issue } from "./Board";
+import type { Issue } from "./issue";
 import { statuses as labels, statusMoves } from "./issueStatus";
 
 const columns = ["OPEN", "IN_PROGRESS", "IN_REVIEW", "DONE"] as const;

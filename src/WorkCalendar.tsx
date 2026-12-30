@@ -12,7 +12,7 @@ import { DueDate } from "./DueDate";
 import { ProjectPicker } from "./Projects";
 import { Notifications } from "./Notifications";
 import { statuses } from "./issueStatus";
-import type { Issue } from "./Board";
+import type { Issue } from "./issue";
 
 const oneDay = 86400000;
 const dateText = (date: number) => new Date(date).toISOString().slice(0, 10);
