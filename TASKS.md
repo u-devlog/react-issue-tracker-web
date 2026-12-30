@@ -4,7 +4,7 @@
 
 - [ ] 마이페이지 메뉴 설정에서 체크박스를 오른쪽으로 정렬
   - 로컬 반영 및 메뉴 표시·숨김 테스트 완료
-  - 커밋·PR 등록 대기
+  - [PR #49](https://github.com/u-devlog/react-issue-tracker-web/pull/49) 병합 대기
 
 ## 완료
 
